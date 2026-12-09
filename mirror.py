@@ -1,0 +1,38 @@
+"""reg.q in NumPy, line for line: the figures quoted in the paper. Needs no q."""
+import numpy as np, json
+def u(s,n):
+    o=[]
+    for _ in range(n): s=16807*s%2147483647; o.append(s)
+    return np.array(o)/2147483647
+def z(s,n): v=u(s,2*n); return np.sqrt(-2*np.log(v[:n]))*np.cos(2*np.pi*v[n:])
+def sim(n): a,d,e=z(42,3*n).reshape(3,n); b=a+.2*d; return np.array([a,b]),a+b+3*e
+def mom(C,y): return len(y),C@C.T,C@y,y@y
+def tik(m,l): return np.linalg.inv(m[1]+l*np.eye(len(m[2])))@m[2]
+def rss(m,b): return m[3]+b@m[1]@b-2*b@m[2]
+def step(m,r,l):
+    P=np.linalg.inv(m[1]+l*np.eye(len(m[2]))); b=P@m[2]; t=np.sqrt(b@b)
+    return l+(b@b)/(b@P@b)*(t-r)/r
+def iv(m,r):
+    b=tik(m,0.)
+    if r>=np.sqrt(b@b): return b,0.
+    l=0.
+    for _ in range(20): l=step(m,r,l)
+    return tik(m,l),l
+if __name__=="__main__":
+    nm=np.linalg.norm
+    C,y=sim(200); m=mom(C,y)
+    print('G',m[1],'c',m[2],'s',m[3],'cond',np.linalg.cond(m[1]),'cor',np.corrcoef(C)[0,1])
+    for l in (0,1,5,10,20,100,1000): b=tik(m,l); print('tik',l,b,nm(b),rss(m,b))
+    l=0.;tr=[l]
+    for _ in range(6): l=step(m,1.4,l); tr.append(l)
+    print('newton',[f'{v:.10g}' for v in tr],[f'{nm(tik(m,v)):.10g}' for v in tr])
+    b,l=iv(m,1.4); print('iv',b,l,rss(m,b),'round trip',abs(tik(m,l)-b).max(),'direct lagr',m[1]@b-m[2]+l*b)
+    print('slack',iv(m,10.))
+    y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
+    m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))
+    C,y=sim(20000); R=[]
+    for n in (200,500,1000,2000,5000,10000,20000):
+        k=mom(C[:,:n],y[:n]); t=tik(k,20.); q=iv(k,1.2); R.append((n,nm(tik(k,0)),nm(t),nm(q[0]),q[1])); print(R[-1],t,q[0])
+    P=[mom(C[:,i:i+2500],y[i:i+2500]) for i in range(0,20000,2500)]
+    M=[sum(p[j] for p in P) for j in range(4)]; print('merge',abs(iv(M,1.2)[0]-iv(mom(C,y),1.2)[0]).max())
+    json.dump(dict(G=m[1].tolist(),c=m[2].tolist(),s=m[3],R=[list(map(float,r)) for r in R]),open('res.json','w'))
