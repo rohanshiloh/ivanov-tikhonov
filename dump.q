@@ -15,5 +15,9 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["partitions merge by +";{k:(+/){.reg.mom[x`imb`micro;x`ret]}each 50 cut t;
   max abs .reg.iv[k;1.4][`b]-b};1e-9];
 .t.run["subscriber, per sym";{.reg.upd each 50 cut t; max abs .reg.iv[.reg.M`ABC;1.4][`b]-b};1e-9];
+.t.run["Morozov meets the noise";{abs 1800-.reg.rss[m;.reg.mor[m;1800f]`b]};1e-6];
+.t.run["Morozov lambda for delta^2 1800";{abs 61.84683609-.reg.mor[m;1800f]`lam};1e-5];
+.t.run["Morozov at the floor gives lambda 0";{.reg.mor[m;1700f]`lam};0f];
+.t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F

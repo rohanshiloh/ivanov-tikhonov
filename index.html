@@ -38,12 +38,20 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 .notice{border-left:2px solid var(--ok);padding-left:10px;color:var(--fg);font-size:13px}.warn{border-left:2px solid var(--sig);padding-left:10px;color:var(--fg);font-size:13px}
 .refs{display:flex;flex-direction:column;gap:10px;padding-left:20px;margin:0;color:var(--muted)}
 @media(max-width:860px){.sheet{padding:28px 20px}.duo,.opt,.lab{grid-template-columns:minmax(0,1fr)}h1{font-size:40px}.meta{text-align:left}}
+.eqcard{border:1px solid var(--line);border-left:3px solid var(--s0);border-radius:6px;background:linear-gradient(120deg,var(--s0-bg),transparent 75%);padding:4px 20px;margin:16px 0;overflow-x:auto}
+.eqcard .lbl{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--s0);font-weight:600;margin:10px 0 -4px}
+.kkt{display:grid;gap:10px;margin:16px 0}
+.kkt>div{display:grid;grid-template-columns:190px 1fr;align-items:center;gap:2px 18px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;padding:8px 18px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 70%);overflow-x:auto}
+.kkt .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--c);font-weight:600}
+.kkt .k b{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--c);color:var(--sheet);margin-right:8px;font-size:11px;letter-spacing:0}
+.kkt .w{grid-column:2;color:var(--muted);font-size:13.5px;margin:-4px 0 4px}
+@media(max-width:640px){.kkt>div{grid-template-columns:1fr}.kkt .w{grid-column:1}}
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
-<header><div><div class="kicker">Ill-posed problems: the price and the budget</div><h1>Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline">Editor: Rohan Shiloh Shah</div></div>
+<header><div><div class="kicker">Ill-posed problems: the price and the budget</div><h1>Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
 <div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>draft one</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
-<nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
+<nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
 <section id="optimization"><h2>The Optimization</h2>
 <p class="lead">\(A\) holds the indicators, one per column; \(y\) is what they should predict; \(b\) is the weights.</p>
@@ -60,7 +68,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <p>Hadamard called a problem well-posed if a solution exists, is unique, and moves only a little when the data moves a little. Nearly collinear indicators fail the third test. With eigenvalues \(d_i\) of \(A^\top A\), and \(c_i\) the components of \(A^\top y\) along the eigenvectors, least squares is</p>
 <div class="eq">\[ b=\sum_i \frac{c_i}{d_i}\,v_i .\]</div>
 <p>A tiny \(d_i\) divides noise by almost nothing. Here the two eigenvalues are in the ratio 117 to 1, and that is enough to turn a true weight of 1 into −0.42.</p>
-<h3 id="russians"><span class="n">1943–66</span>The Russian Answer</h3>
+<h3 id="russians"><span class="n" style="display:inline-block;padding:2px 8px;border:1.5px solid #b3261e;border-radius:4px;color:var(--accent);background:rgba(179,38,30,.08);font-size:13px;vertical-align:3px">1943–66</span>The Russian Answer</h3>
 <p><b>Tikhonov, 1943,</b> proved that a continuous one-to-one map, restricted to a compact set, has a continuous inverse. Know in advance that the answer lies in a compact set, and the instability goes. <b>Ivanov, 1962,</b> made that a method: choose the compact set, and take the point of it that fits best. That point exists even when the noise has pushed the data outside anything the set can produce. <b>Tikhonov, 1963,</b> dropped the set for those who cannot name one: add a penalty, and let it vanish as the noise does. <b>Morozov, 1966,</b> took the third road: the smallest \(b\) whose error is within the noise, \(\min\|b\|\ \text{s.t.}\ \|Ab-y\|\le\delta\).</p>
 <p>So Ivanov's method rests on Tikhonov's theorem, and came a year before Tikhonov's own. In finite dimensions, ours, any closed ball is compact, so the budget \(\|b\|\le\rho\) qualifies. For functions a ball is not compact, and the set needs smoothness as well as size.</p>
 </section>
@@ -81,6 +89,28 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <h3><span class="n">3</span><span class="g">λ</span> Is a Shadow Price</h3>
 <div class="eq">\[ \frac{d}{d(\rho^2)}\,\min_{\|b\|\le\rho}\|Ab-y\|^2=-\lambda \]</div>
 <p>At \(\rho=1.4\), \(\lambda=4.98\): one more hundredth of squared budget buys about 0.05 less squared error. A portfolio has the same pair. Risk aversion is Tikhonov's dial; a risk limit is Ivanov's; the multiplier on the limit is the implied risk aversion.</p>
+<h3><span class="n">4</span>Lagrange and KKT, in General</h3>
+<p>The bridge is one case of a general rule. Take any problem: minimise \(f(x)\) subject to inequality constraints \(g_i(x)\le0\) and equality constraints \(h_j(x)=0\). Lagrange's idea is to stop treating the constraints as walls and charge for them instead — one multiplier, one price, per constraint:</p>
+<div class="eqcard"><span class="lbl">The Lagrangian</span>
+\[ \mathcal{L}(x,\mu,\nu)\;=\;f(x)\;+\;\sum_{i}\mu_i\,g_i(x)\;+\;\sum_{j}\nu_j\,h_j(x) \]</div>
+<p>Lagrange (1788) handled equalities only. The <b>Karush–Kuhn–Tucker (KKT) conditions</b> — William Karush (1939), then Harold Kuhn and Albert Tucker (1951) — extend his method to inequalities. At a solution \(x^\star\) with multipliers \(\mu^\star,\nu^\star\), all four hold:</p>
+<div class="kkt">
+<div style="--c:var(--s0)"><span class="k"><b>1</b>Stationarity</span><span>\(\displaystyle \nabla f(x^\star)+\sum_i\mu_i^\star\,\nabla g_i(x^\star)+\sum_j\nu_j^\star\,\nabla h_j(x^\star)=0\)</span><span class="w">No direction improves \(f\) without paying for a constraint. Here: \((A^\top A+\lambda I)\,b=A^\top y\).</span></div>
+<div style="--c:var(--ok)"><span class="k"><b>2</b>Primal feasibility</span><span>\(\displaystyle g_i(x^\star)\le0,\qquad h_j(x^\star)=0\)</span><span class="w">The answer obeys the rules. Here: \(\|b\|\le\rho\).</span></div>
+<div style="--c:var(--sig)"><span class="k"><b>3</b>Dual feasibility</span><span>\(\displaystyle \mu_i^\star\ge0\)</span><span class="w">A price on a "≤" limit is never negative. Here: \(\lambda\ge0\).</span></div>
+<div style="--c:var(--s1)"><span class="k"><b>4</b>Complementary slackness</span><span>\(\displaystyle \mu_i^\star\,g_i(x^\star)=0\quad\text{for every }i\)</span><span class="w">Each limit either binds or costs nothing. Here: spend the whole budget, or \(\lambda=0\).</span></div>
+</div>
+<p>For a convex problem with a strictly feasible point (Slater's condition; here \(b=0\) sits inside the ball) the four are necessary <i>and</i> sufficient, the primal and dual optima are equal — strong duality — and the solution is a saddle point of \(\mathcal L\):</p>
+<div class="eqcard" style="border-left-color:var(--s1);background:linear-gradient(120deg,var(--s1-bg),transparent 75%)"><span class="lbl" style="color:var(--s1)">Strong duality</span>
+\[ \min_{x}\;\max_{\mu\ge0,\;\nu}\;\mathcal{L}(x,\mu,\nu)\;=\;\max_{\mu\ge0,\;\nu}\;\min_{x}\;\mathcal{L}(x,\mu,\nu) \]</div>
+<p>The same machinery runs support vector regression (Shah, COMP-566). Fit \(f(x)=\langle w,x\rangle+b\) so that every point lies within \(\varepsilon\) of it, with slacks \(\psi_i,\phi_i\) for the points that cannot:</p>
+<div class="eqcard"><span class="lbl">SVR primal</span>
+\[ \min_{w,\,b,\,\psi,\,\phi}\;\;\tfrac12\|w\|^2+\zeta\sum_i(\psi_i+\phi_i)\quad\text{s.t.}\quad
+\begin{cases} y_i-\langle w,x_i\rangle-b\;\le\;\varepsilon+\psi_i\\[2pt] \langle w,x_i\rangle+b-y_i\;\le\;\varepsilon+\phi_i\\[2pt] \psi_i,\ \phi_i\;\ge\;0 \end{cases} \]</div>
+<p>This is Tikhonov in another coat. \(\tfrac12\|w\|^2\) is the zeroth-order stabiliser, and \(\zeta\) is a price on misfit: divide by \(\zeta\) and the objective is misfit \(+\,\tfrac{1}{2\zeta}\|w\|^2\), so \(\lambda=1/(2\zeta)\). Attach multipliers \(\alpha_i,\beta_i\) to the two tube constraints and stationarity gives</p>
+<div class="eqcard" style="border-left-color:var(--ok);background:linear-gradient(120deg,color-mix(in srgb,var(--ok) 10%,transparent),transparent 75%)"><span class="lbl" style="color:var(--ok)">Stationarity, and the support vectors</span>
+\[ w=\sum_i(\alpha_i-\beta_i)\,x_i,\qquad \sum_i(\alpha_i-\beta_i)=0,\qquad 0\le\alpha_i,\beta_i\le\zeta. \]</div>
+<p>Complementary slackness then makes \(\alpha_i=\beta_i=0\) for every point strictly inside the tube. Only the points on or outside it — the support vectors — carry weight. It is the same statement that sets \(\lambda=0\) when Ivanov's budget is slack: a constraint that does not bind has no price.</p>
 <p class="warn"><b>Where the bridge breaks.</b> The exact match needs convexity. With a non-convex penalty or a non-linear model, an Ivanov answer need not be the Tikhonov answer for <i>any</i> λ (Lorenz &amp; Worliczek).</p>
 </section>
 
@@ -101,6 +131,19 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <tr><td>a limit that must always hold</td><td>Ivanov, fixed ρ</td><td>In units of the weights, so it can be agreed in advance</td></tr>
 <tr><td>the same shrinkage at any sample size</td><td>Tikhonov, λ = n·κ</td><td>The price keeps pace with the rows</td></tr></tbody></table></div>
 <p class="warn"><b>The budget's cost.</b> The true size here is √2 ≈ 1.41. A budget of 1.2 is wrong, and no amount of data will correct it. That is what a hard limit means.</p>
+</section>
+
+<section id="choose"><h2>Choosing the Dial</h2>
+<p>Both dials still need a number. Here are two ways to get one, each computed from the moments alone.</p>
+<h3><span class="n">1</span>Morozov: Let the Noise Decide</h3>
+<p>If you know how noisy \(y\) is, do not fit better than that. Morozov's discrepancy principle takes the smallest \(b\) whose squared error equals a noise budget \(\delta^2\). The answer is a Tikhonov point, so the work is a search for \(\lambda\): squared error rises with \(\lambda\), and <code>.reg.mor</code> bisects \(\log\lambda\) until</p>
+<div class="eq">\[ \|A\,b(\lambda)-y\|^2=\delta^2,\qquad \delta^2\approx n\sigma^2 .\]</div>
+<p>Here \(\sigma=3\) and \(n=200\), so \(\delta^2=1800\). Morozov sets \(\lambda=61.85\) and \(b=(0.657,\,0.816)\). It is touchy. Least squares already reaches 1780, so 1800 sits just above the floor. Use \((n-p)\,\sigma^2=1782\) instead and \(\lambda\) falls to 2.37. A noise level known to one percent moves the price by a factor of 26.</p>
+<h3><span class="n">2</span>GCV: Let the Data Decide</h3>
+<p>With no noise level, leave out one row at a time and ask how well the rest predict it. Generalised cross-validation (Golub, Heath &amp; Wahba, 1979) does that in closed form. The hat matrix \(H=A(A^\top A+\lambda I)^{-1}A^\top\) has the same trace as \(G(G+\lambda I)^{-1}\), so it too needs only \(G\):</p>
+<div class="eq">\[ \mathrm{GCV}(\lambda)=\frac{n\,\|A\,b(\lambda)-y\|^2}{\big(n-\operatorname{tr}H\big)^2} .\]</div>
+<p>On powers of two from \(2^{-4}\) to \(2^{10}\), <code>.reg.pick</code> chooses \(\lambda=8\) and \(b=(0.410,\,1.230)\); the smooth minimum is at 9.86. Both methods live on the moments, so both run per sym on the tickerplant with nothing more kept.</p>
+<p class="warn"><b>Neither is free.</b> Morozov needs \(\sigma\), and is sharp near the floor. GCV needs nothing, but its curve is flat, 9.047 to 9.082 for every \(\lambda\) from 0 to 16, so its minimum is a soft one.</p>
 </section>
 
 <section id="source"><h2>The Source</h2>
@@ -127,6 +170,20 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
   l:.reg.step[m;r]/[20;0f];
   `b`lam!(.reg.tik[m;l];l)}
 
+/ ======================= Morozov: you set the noise, delta^2 =======================
+/ the smallest b whose squared error is delta^2; a Tikhonov point, so bisect on log lambda
+.reg.mor:{[m;d2] b:.reg.tik[m;0f];
+  if[d2&lt;=.reg.rss[m;b]; :`b`lam!(b;0f)];                    / noise below the floor: least squares
+  if[d2&gt;=m`s; :`b`lam!((count b)#0f;0w)];                    / b=0 already fits within the noise
+  k:{[m;d2;x] h:avg x; $[d2&gt;.reg.rss[m;.reg.tik[m;exp h]];(h;x 1);(x 0;h)]}[m;d2]/[100;-20 20f];
+  l:exp avg k; `b`lam!(.reg.tik[m;l];l)}
+
+/ ======================= GCV: the data sets lambda =======================
+.reg.tr:{sum x@'til count x}
+.reg.gcv:{[m;l] P:inv m[`G]+l*.reg.eye count m`c;
+  m[`n]*.reg.rss[m;P mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu P}
+.reg.pick:{[m;L] L first iasc .reg.gcv[m]each L}
+
 / ======================= on the tickerplant: moments per sym =======================
 .reg.xs:`imb`micro; .reg.y:`ret
 .reg.M:(enlist`)!enlist(::)                                / sym -&gt; moments, after a sentinel
@@ -139,7 +196,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 .reg.z:{[s;n] u:.reg.u[s;2*n]; sqrt[-2*log n#u]*cos 2*acos[-1]*n _ u}
 .reg.sim:{[n] z:n cut .reg.z[42;3*n]; a:z 0; b:a+.2*z 1;   / true weights: 1 and 1
   ([] sym:n#`ABC; imb:a; micro:b; ret:a+b+3*z 2)}</pre></div></details>
-<details><summary>dump.q — nine tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
+<details><summary>dump.q — thirteen tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
 system"l reg.q";
 .t.F:0;
 .t.run:{[name;f;tol] r:@[{(1b;x[])};f;{(0b;x)}]; e:$[r 0;"f"$r 1;0w]; p:(e&lt;=tol)&amp;not null e;
@@ -156,6 +213,10 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["partitions merge by +";{k:(+/){.reg.mom[x`imb`micro;x`ret]}each 50 cut t;
   max abs .reg.iv[k;1.4][`b]-b};1e-9];
 .t.run["subscriber, per sym";{.reg.upd each 50 cut t; max abs .reg.iv[.reg.M`ABC;1.4][`b]-b};1e-9];
+.t.run["Morozov meets the noise";{abs 1800-.reg.rss[m;.reg.mor[m;1800f]`b]};1e-6];
+.t.run["Morozov lambda for delta^2 1800";{abs 61.84683609-.reg.mor[m;1800f]`lam};1e-5];
+.t.run["Morozov at the floor gives lambda 0";{.reg.mor[m;1700f]`lam};0f];
+.t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F</pre></div></details>
 <details><summary>mirror.py — reg.q in NumPy</summary><div class="code"><pre data-py>"""reg.q in NumPy, line for line: the figures quoted in the paper. Needs no q."""
@@ -178,6 +239,20 @@ def iv(m,r):
     l=0.
     for _ in range(20): l=step(m,r,l)
     return tik(m,l),l
+def mor(m,d2):
+    b=tik(m,0.)
+    if d2&lt;=rss(m,b): return b,0.
+    if d2&gt;=m[3]: return 0*b,np.inf
+    lo,hi=-20.,20.
+    for _ in range(100):
+        k=(lo+hi)/2
+        if d2&gt;rss(m,tik(m,np.exp(k))): lo=k
+        else: hi=k
+    l=np.exp((lo+hi)/2); return tik(m,l),l
+def gcv(m,l):
+    P=np.linalg.inv(m[1]+l*np.eye(len(m[2])))
+    return m[0]*rss(m,P@m[2])/(m[0]-np.trace(m[1]@P))**2
+def pick(m,L): return L[int(np.argmin([gcv(m,l) for l in L]))]
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -188,6 +263,8 @@ if __name__=="__main__":
     print('newton',[f'{v:.10g}' for v in tr],[f'{nm(tik(m,v)):.10g}' for v in tr])
     b,l=iv(m,1.4); print('iv',b,l,rss(m,b),'round trip',abs(tik(m,l)-b).max(),'direct lagr',m[1]@b-m[2]+l*b)
     print('slack',iv(m,10.))
+    for d2 in (1800.,1782.,1700.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
+    L=2.0**np.arange(-4,11); print('gcv',[f'{l:g}:{gcv(m,l):.4f}' for l in L],'pick',pick(m,L),tik(m,pick(m,L)))
     y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
     m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))
     C,y=sim(20000); R=[]
@@ -214,15 +291,24 @@ q).reg.iv[m;10f]</pre></div></div>
 <div class="code"><pre>q)T:.reg.sim 20000
 q)f:{k:.reg.mom[x`imb`micro;x`ret]; r:.reg.iv[k;1.2]; `n`tik`iv`lam!(k`n;.reg.nrm .reg.tik[k;20f];.reg.nrm r`b;r`lam)}
 q){f x#T}each 200 500 1000 2000 5000 10000 20000</pre></div></div>
+<div class="lab"><div><h3><span class="n">D</span>Choosing</h3><p>Morozov with the true noise, then just above the floor, then GCV on powers of two.</p><p class="notice">Expect b = 0.6570 0.8163 and λ = 61.8468, with squared error 1800; then λ = 2.3734; then 8.</p></div>
+<div class="code"><pre>q)r:.reg.mor[m;1800f]
+q).reg.rss[m;r`b]
+q).reg.mor[m;1782f]`lam
+q).reg.pick[m;2 xexp -4+til 15]</pre></div></div>
 </section>
 
 <section id="references"><h2>References</h2><ul class="refs">
 <li><b>Tikhonov, A. N. (1943).</b> On the stability of inverse problems. <i>Dokl. Akad. Nauk SSSR</i>, 39, 195–198.</li>
+<li><b>Karush, W. (1939).</b> Minima of functions of several variables with inequalities as side constraints. M.Sc. thesis, University of Chicago.</li>
+<li><b>Kuhn, H. W., &amp; Tucker, A. W. (1951).</b> Nonlinear programming. <i>Proc. Second Berkeley Symposium on Mathematical Statistics and Probability</i>, 481–492.</li>
 <li><b>Ivanov, V. K. (1962).</b> On linear problems which are not well-posed. <i>Dokl. Akad. Nauk SSSR</i>, 145, 270–272.</li>
 <li><b>Tikhonov, A. N. (1963).</b> Solution of incorrectly formulated problems and the regularization method. <i>Dokl. Akad. Nauk SSSR</i>, 151, 501–504.</li>
 <li><b>Morozov, V. A. (1966).</b> On the solution of functional equations by the method of regularization. <i>Soviet Math. Dokl.</i>, 7, 414–417.</li>
+<li><b>Golub, G. H., Heath, M., &amp; Wahba, G. (1979).</b> Generalized cross-validation as a method for choosing a good ridge parameter. <i>Technometrics</i>, 21, 215–223.</li>
 <li><b>Hoerl, A. E., &amp; Kennard, R. W. (1970).</b> Ridge regression: biased estimation for nonorthogonal problems. <i>Technometrics</i>, 12, 55–67.</li>
 <li><b>Moré, J. J., &amp; Sorensen, D. C. (1983).</b> Computing a trust region step. <i>SIAM J. Sci. Stat. Comput.</i>, 4, 553–572. The Newton iteration.</li>
+<li><b>Shah, R. S.</b> <a href="https://www.cs.mcgill.ca/~rshah3/quadratic_programming.pdf">Support Vector Machines for Regression</a>. COMP-566 lecture, McGill University. The Lagrangian dual, weak and strong duality, the KKT conditions, support vectors and kernels.</li>
 <li><b>Lorenz, D., &amp; Worliczek, N.</b> <a href="https://arxiv.org/pdf/1204.0649">Necessary conditions for variational regularization schemes</a>. When the three methods agree, and when not.</li>
 <li><b><a href="https://arxiv.org/pdf/1803.10168">Quasi-solution of linear inverse problems in non-reflexive Banach spaces</a>.</b> The three problems side by side, and Ivanov's debt to Tikhonov's theorem.</li>
 <li><b><a href="https://www.thermopedia.com/content/238/">Thermopedia: regularization of ill-posed problems</a>.</b> A short history.</li>

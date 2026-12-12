@@ -18,6 +18,20 @@ def iv(m,r):
     l=0.
     for _ in range(20): l=step(m,r,l)
     return tik(m,l),l
+def mor(m,d2):
+    b=tik(m,0.)
+    if d2<=rss(m,b): return b,0.
+    if d2>=m[3]: return 0*b,np.inf
+    lo,hi=-20.,20.
+    for _ in range(100):
+        k=(lo+hi)/2
+        if d2>rss(m,tik(m,np.exp(k))): lo=k
+        else: hi=k
+    l=np.exp((lo+hi)/2); return tik(m,l),l
+def gcv(m,l):
+    P=np.linalg.inv(m[1]+l*np.eye(len(m[2])))
+    return m[0]*rss(m,P@m[2])/(m[0]-np.trace(m[1]@P))**2
+def pick(m,L): return L[int(np.argmin([gcv(m,l) for l in L]))]
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -28,6 +42,8 @@ if __name__=="__main__":
     print('newton',[f'{v:.10g}' for v in tr],[f'{nm(tik(m,v)):.10g}' for v in tr])
     b,l=iv(m,1.4); print('iv',b,l,rss(m,b),'round trip',abs(tik(m,l)-b).max(),'direct lagr',m[1]@b-m[2]+l*b)
     print('slack',iv(m,10.))
+    for d2 in (1800.,1782.,1700.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
+    L=2.0**np.arange(-4,11); print('gcv',[f'{l:g}:{gcv(m,l):.4f}' for l in L],'pick',pick(m,L),tik(m,pick(m,L)))
     y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
     m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))
     C,y=sim(20000); R=[]

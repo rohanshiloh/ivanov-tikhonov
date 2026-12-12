@@ -21,6 +21,20 @@
   l:.reg.step[m;r]/[20;0f];
   `b`lam!(.reg.tik[m;l];l)}
 
+/ ======================= Morozov: you set the noise, delta^2 =======================
+/ the smallest b whose squared error is delta^2; a Tikhonov point, so bisect on log lambda
+.reg.mor:{[m;d2] b:.reg.tik[m;0f];
+  if[d2<=.reg.rss[m;b]; :`b`lam!(b;0f)];                    / noise below the floor: least squares
+  if[d2>=m`s; :`b`lam!((count b)#0f;0w)];                    / b=0 already fits within the noise
+  k:{[m;d2;x] h:avg x; $[d2>.reg.rss[m;.reg.tik[m;exp h]];(h;x 1);(x 0;h)]}[m;d2]/[100;-20 20f];
+  l:exp avg k; `b`lam!(.reg.tik[m;l];l)}
+
+/ ======================= GCV: the data sets lambda =======================
+.reg.tr:{sum x@'til count x}
+.reg.gcv:{[m;l] P:inv m[`G]+l*.reg.eye count m`c;
+  m[`n]*.reg.rss[m;P mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu P}
+.reg.pick:{[m;L] L first iasc .reg.gcv[m]each L}
+
 / ======================= on the tickerplant: moments per sym =======================
 .reg.xs:`imb`micro; .reg.y:`ret
 .reg.M:(enlist`)!enlist(::)                                / sym -> moments, after a sentinel

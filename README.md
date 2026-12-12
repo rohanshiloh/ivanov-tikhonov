@@ -38,4 +38,4 @@ Andrey Tikhonov was a Moscow man, and Moscow State University gave the world the
 
 ---
 
-*Editor: Rohan Shiloh Shah*
+rohanshiloh@outlook.com
