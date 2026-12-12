@@ -1,4 +1,4 @@
-# Regularization — Tikhonov and Ivanov in q/kdb+
+# Function Regularization — Tikhonov and Ivanov in q/kdb+
 
 **Read the paper:** [rohanshiloh.github.io/ivanov-tikhonov](https://rohanshiloh.github.io/ivanov-tikhonov/) · source: [`index.html`](index.html)
 
