@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Function Regularization — Tikhonov and Ivanov in q/KDB+</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:light;--teal:#18808a;--bad:#b3261e;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--rose:#a35d6a;
+:root{color-scheme:light;--onc:#fff;--teal:#18808a;--bad:#b3261e;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--rose:#a35d6a;
 --display:"EB Garamond",Baskerville,Georgia,serif;--sans:"Schibsted Grotesk",-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--bad:#f2867c;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--bad:#f2867c;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}
@@ -19,7 +19,7 @@ h3 .n{font:500 12px var(--mono);color:var(--accent);margin-right:10px}
 .byline,.meta{font:12.5px/1.6 var(--mono);color:var(--muted)}.meta{text-align:right}
 .abstract{font:18px/1.5 var(--display);max-width:74ch;margin:-12px 0 0;color:var(--fg)}
 p{margin:0;color:var(--muted);max-width:78ch}p.lead{color:var(--fg)}b{color:var(--fg);font-weight:600}a{color:var(--accent)}code{font-family:var(--mono);font-size:.87em}
-.g{font-variant-caps:normal}section{display:flex;flex-direction:column;gap:16px}
+.g{font-variant-caps:normal}.bg{color:var(--fg)}section{display:flex;flex-direction:column;gap:16px}
 .toc{display:flex;flex-wrap:wrap;gap:6px 24px;border:1px solid var(--line);border-radius:4px;padding:14px 20px;background:var(--code-bg)}.toc a{text-decoration:none;font:600 17px var(--display);font-variant-caps:small-caps;color:var(--fg)}.toc a:hover{color:var(--accent)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}.duo>div{padding:18px 22px;border-radius:4px;display:flex;flex-direction:column;gap:6px;background:var(--s0-bg);border-top:3px solid var(--s0)}.duo>div+div{background:var(--s1-bg);border-color:var(--s1)}
 .duo h4{color:var(--s0)}.duo>div+div h4{color:var(--s1)}
@@ -49,7 +49,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
 <header><div><div class="kicker">Ill-conditioned regressions: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
-<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>37 tests pass · KDB-X 5.0</div></header>
+<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>40 tests pass · KDB-X 5.0</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
 <nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#beyond">Lasso &amp; Elastic Net</a><a href="#finance">In Finance</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
@@ -90,7 +90,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <h3><span class="n">3</span><span class="g">λ</span> Is a Shadow Price</h3>
 <div class="eq">\[ \frac{d}{d(\rho^2)}\,\min_{\|b\|\le\rho}\|Ab-y\|^2=-\lambda \]</div>
 <p>The derivative is with respect to \(\rho^2\); with respect to \(\rho\) itself it is \(-2\lambda\rho\). At \(\rho=1.4\), \(\lambda=4.98\): one more hundredth of squared budget buys about 0.05 less squared error. A portfolio has the same pair. Risk aversion is Tikhonov's dial; a risk limit is Ivanov's; the multiplier on the limit is the implied risk aversion.</p>
-<figure><svg id="f4" viewBox="0 0 960 340" role="img" aria-label="Squared error against the size of the weights, with tangents whose slopes are minus two lambda rho"></svg><figcaption><b>Fig. 4 — The trade-off, and its prices.</b> Every Ivanov answer, as squared error against \(\|b\|\). The curve runs from \(b=0\) (λ = ∞) to least squares (λ = 0). Each tangent's slope is \(-2\lambda\rho\): steep where the budget is tight, nearly flat by \(\rho=1.4\), where more budget buys little.</figcaption></figure>
+<figure><svg id="f4" viewBox="0 0 960 340" role="img" aria-label="Squared error against the size of the weights, with tangents whose slopes are minus two lambda rho"></svg><figcaption><b>Fig. 2 — The trade-off, and its prices.</b> Every Ivanov answer, as squared error against \(\|b\|\). The curve runs from \(b=0\) (λ = ∞) to least squares (λ = 0). Each tangent's slope is \(-2\lambda\rho\): steep where the budget is tight, nearly flat by \(\rho=1.4\), where more budget buys little.</figcaption></figure>
 <h3><span class="n">4</span>Lagrange and KKT, in General</h3>
 <p>The bridge is one case of a general rule. Take any problem: minimise \(f(x)\) subject to inequality constraints \(g_i(x)\le0\) and equality constraints \(h_j(x)=0\). Lagrange's idea is to stop treating the constraints as walls and charge for them instead — one multiplier, one price, per constraint:</p>
 <div class="eqcard"><span class="lbl">The Lagrangian</span>
@@ -121,13 +121,13 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <p>Newton on \(\|b(\lambda)\|=\rho\) does badly, because the left side is so curved. Its reciprocal is nearly straight, so solve \(\varphi(\lambda)=1/\|b(\lambda)\|-1/\rho=0\) instead. With \(P=(A^\top A+\lambda I)^{-1}\) and \(b=PA^\top y\):</p>
 <div class="eq">\[ \lambda\ \leftarrow\ \lambda+\frac{b^\top b}{b^\top P\,b}\cdot\frac{\|b\|-\rho}{\rho}. \]</div>
 <p>\(1/\|b\|\) is increasing and concave, so from \(\lambda=0\) Newton never overshoots. This is how trust-region optimisers find their step.</p>
-<figure><svg id="f2" viewBox="0 0 960 330" role="img" aria-label="Newton steps climbing the curve to zero at lambda 4.98"></svg><figcaption><b>Fig. 2 — Newton on the reciprocal, ρ = 1.4.</b> Plotted: 1/‖b(λ)‖ − 1/ρ. The dashed tangents land at λ = 2.855, 4.521 and 4.958. The sixth step agrees with the fifth to eight digits: 4.98064164.</figcaption></figure>
+<figure><svg id="f2" viewBox="0 0 960 330" role="img" aria-label="Newton steps climbing the curve to zero at lambda 4.98"></svg><figcaption><b>Fig. 3 — Newton on the reciprocal, ρ = 1.4.</b> Plotted: 1/‖b(λ)‖ − 1/ρ. The dashed tangents land at λ = 2.855, 4.521 and 4.958. The sixth step agrees with the fifth to eight digits: 4.98064164.</figcaption></figure>
 </section>
 
 <section id="stream"><h2>On a Stream</h2>
 <p class="lead">Both solvers need only \(A^\top A\), \(A^\top y\), \(y^\top y\) and the row count. Those add, so batches, shards and HDB dates merge with <code>+</code>.</p>
 <p>But they also <i>grow</i>. After \(n\) rows \(A^\top A\) is about \(n\) times a fixed matrix, while \(\lambda I\) stays put. A fixed price is worth less with every fill: by the close it regularizes almost nothing. A fixed budget holds, because its λ rises with \(n\) to keep it so. That assumes two things: the data keep the same distribution, and the budget stays active. Here \(\rho=1.2\) is below the true size, √2, so it always binds. A budget above √2 would, given enough rows, stop binding, and its λ would fall back to zero.</p>
-<figure><svg id="f3" viewBox="0 0 960 340" role="img" aria-label="Size of weights and implied lambda against rows"></svg><figcaption><b>Fig. 3 — Same data, two dials.</b> Left: the size of the weights. With λ = 20, it drifts up to least squares; with ρ = 1.2 it does not move. Right: the λ that ρ = 1.2 implies, from 79 at 200 rows to 7,655 at 20,000 — roughly 0.4 per row.</figcaption></figure>
+<figure><svg id="f3" viewBox="0 0 960 340" role="img" aria-label="Size of weights and implied lambda against rows"></svg><figcaption><b>Fig. 4 — Same data, two dials.</b> Left: the size of the weights. With λ = 20, it drifts up to least squares; with ρ = 1.2 it does not move. Right: the λ that ρ = 1.2 implies, from 79 at 200 rows to 7,655 at 20,000 — roughly 0.4 per row.</figcaption></figure>
 <div class="scroll"><table><thead><tr><th>You want…</th><th>Dial</th><th>Because</th></tr></thead><tbody>
 <tr><td>a prior that the data should outvote</td><td>Tikhonov, fixed λ</td><td>Fading is right: evidence accumulates</td></tr>
 <tr><td>a limit that must always hold</td><td>Ivanov, fixed ρ</td><td>In units of the weights, so it can be agreed in advance</td></tr>
@@ -190,8 +190,9 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <p class="warn"><b>Which to use.</b> Indicators that measure the same thing, like these: ridge or the elastic net. Many indicators, a few of which matter: the lasso, which chooses them for you. For a hard limit on size, any of them in Ivanov's form.</p>
 </section>
 <section id="finance"><h2>In Finance</h2>
-<p class="lead">Three applications that run on the machinery above, each from per-sym moments. The data are simulated, with known true weights, so each result can be checked against the truth.</p>
+<p class="lead">Six applications that run on the machinery above, each from per-sym moments. The data are simulated, with known true weights, so each result can be checked against the truth.</p>
 <h3><span class="n">1</span>Market Impact</h3>
+<p class="bg"><b>Background.</b> Every execution desk estimates how far its own trading moves the price: pre-trade cost estimates, algorithm schedules in the Almgren–Chriss tradition and post-trade TCA all rest on it. The empirical rule is the square-root law, impact proportional to volatility times the root of the order's share of volume, plus a spread cost. The difficulty is in the indicators. Spreads widen when markets are volatile, so the two travel together, and a per-day fit cannot tell which of them caused the slippage. Its weights swing in opposite directions from one day to the next, which is collinearity, not news. <a href="https://rohanshiloh.github.io/exec-tca-stack/">Anatomy of a Fill</a> computes the slippage itself.</p>
 <p>Slippage in basis points, regressed on three standardised indicators: spread, volatility and the root of participation. Spread and volatility move together, correlated at 0.95 here, as they do in markets. True weights: 0.5, 1 and 1.5, with noise σ = 2. Ten days of 200 fills each, fitted day by day, once by least squares and once by ridge with λ chosen by GCV.</p>
 <div class="scroll"><table class="num"><thead><tr><th>Across 10 days</th><th>spread</th><th>vol</th><th>√participation</th></tr></thead><tbody>
 <tr><td>Truth</td><td>0.5</td><td>1</td><td>1.5</td></tr>
@@ -202,16 +203,50 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <p>Ridge cuts the day-to-day spread of the two correlated weights by a third and leaves the independent one, participation, almost alone. It pays in bias: it moves weight from volatility to spread, towards equal shares. The steadiness is a statement about sampling noise on a stable market. If the market itself changes, the weights should change too, and ridge does not stop that.</p>
 <figure><svg id="f7" viewBox="0 0 960 300" role="img" aria-label="Impact weights for each of ten days, least squares against ridge, for spread, vol and root participation"></svg><figcaption><b>Fig. 7 — Ten days of impact weights.</b> Each dot is one day's fit; the grey bar is the truth. Least squares (hollow) scatters the two correlated weights, spread and vol, in opposite directions on the same days. Ridge (filled) pulls them in.</figcaption></figure>
 <h3><span class="n">2</span>Short-Horizon Alpha</h3>
+<p class="bg"><b>Background.</b> Market makers and short-horizon traders predict the next few seconds of mid-price from the order book. Order-flow imbalance, the net of arrivals and cancellations on each side, explains much of a short price move (Cont, Kukanov and Stoikov, 2014); queue imbalance and the last trade's sign add a little more. Computed at several book levels, OFI is highly correlated, because one flow touches every level. The signal is faint, so out-of-sample error is mostly irreducible noise and a few hundred rows per sym-interval are easy to overfit. The measure that matters is therefore error on rows the fit has not seen, and here it comes from moments: those of the test rows give \(\|A_{\text{test}}b-y_{\text{test}}\|^2\) for any \(b\) without touching a row.</p>
 <p>The next return, from seven book indicators: order-flow imbalance at five levels, which share one factor (correlation 0.86), queue imbalance and the last trade's sign. Only three matter: 0.6 on the first OFI level, 0.3 on the second, 0.4 on queue imbalance; noise σ = 3. Fit on 300 rows, test on the next 5,000. The noise alone costs 9.0 of squared error per row, so the table shows what each fit adds on top of the true weights' 9.498.</p>
 <div class="scroll"><table class="num"><thead><tr><th>Fit on 300 rows</th><th>Test error per row</th><th>Excess over truth</th><th>Indicators kept</th></tr></thead><tbody>
 <tr><td>True weights</td><td>9.498</td><td>0</td><td>3</td></tr>
 <tr><td>Least squares</td><td>9.590</td><td>0.092</td><td>7</td></tr>
 <tr><td>Ridge, λ = 64 by GCV</td><td>9.510</td><td>0.012</td><td>7</td></tr>
 <tr><td>Lasso, λ₁ = 100</td><td>9.523</td><td>0.025</td><td>3</td></tr></tbody></table></div>
+<figure><svg id="f9" viewBox="0 0 960 250" role="img" aria-label="Train and test split, and excess test error for least squares, ridge and lasso"></svg><figcaption><b>Fig. 8 — Scored on rows it never saw.</b> Left: 300 rows build the training moments; the next 5,000 build the test moments, and every fit is scored on those. Right: the excess error over the true weights. Ridge keeps one-eighth of least squares' excess; the lasso, a best case, about a quarter.</figcaption></figure>
 <p>Ridge, with λ from GCV alone, removes seven-eighths of least squares' excess error. The lasso keeps three indicators: the first OFI level, the third, and queue imbalance. That is close to the truth, with the third level standing in for its correlated neighbour, the second. Its λ₁ = 100 was read off the test set, so its row is a best case; choosing λ₁ honestly needs its own validation set. In a few hundred noisy rows, least squares' extra weights are mostly fitted noise, and either penalty pays for itself.</p>
 <h3><span class="n">3</span>Choosing λ Live</h3>
+<p class="bg"><b>Background.</b> In production λ has to be set per sym, every day, with no one looking. The two classical rules need different things. GCV needs only the data, and estimates leave-one-out error from the moments. Morozov needs the noise level, and fits to exactly that much error. The question is how each behaves on real days.</p>
 <p>On the impact data, GCV picks λ = 8 on nine days of ten and 4 on the last: steady, and needing nothing but the moments. Morozov needs the noise, and here the noise is known exactly, σ = 2, so \(\delta^2=n\sigma^2=800\). Yet on seven of the ten days Morozov refuses. Each day's least-squares floor is itself random, and on those days it lands above 800, from 803 to 891. Using yesterday's residual variance instead is feasible on five days of nine.</p>
+<figure><svg id="f10" viewBox="0 0 960 236" role="img" aria-label="Ten daily least-squares floors against the Morozov target of 800"></svg><figcaption><b>Fig. 9 — Why Morozov refuses.</b> Each dot is one day's least-squares floor, the smallest squared error any weights can reach. The band is the floor's typical spread, \(\pm\sigma^2\sqrt{2n}\). Morozov at \(\delta^2=800\) needs the target above the floor: it works on the three days left of the line and refuses on the seven to its right.</figcaption></figure>
 <p class="warn"><b>What a noise estimate must be.</b> Morozov's \(\delta\) is the regression's residual noise. Microstructure noise, or a price-variance estimate, is a different quantity and need not match it. And because a day's floor varies by about \(\pm\sigma^2\sqrt{2n}\), roughly ±80 here, a target near \(n\sigma^2\) will often fall below it. On a stream, GCV is the default; Morozov is for when σ is known well and \(n\) is large.</p>
+<h3><span class="n">4</span>Rolling Betas</h3>
+<p class="bg"><b>Background.</b> Risk models, hedges and performance attribution all need a stock's current exposures to style factors, and exposures drift. The two standard answers are a rolling window and exponential weighting; RiskMetrics made the second the industry habit, with a daily decay of 0.94. Style factors are themselves correlated (cheap stocks and high-quality stocks overlap), so the betas share the collinearity problem of the impact lab.</p>
+<p>A stock's daily returns on two style factors, value and quality, correlated at 0.9. Its betas are 1 and 0.5 for five days, then swap. Moments that only accumulate remember every day equally, so after the swap they report an average of the two regimes. Forgetting fixes that with one line: before adding each day, multiply the moments by \(w=0.7\). A day \(k\) days old then counts \(w^k\), the effective sample is about \(1/(1-w)\) days, and the state is still one 2×2 matrix per sym.</p>
+<div class="scroll"><table class="num"><thead><tr><th>Day 10: true betas 0.5, 1</th><th>λ by GCV</th><th>value</th><th>quality</th></tr></thead><tbody>
+<tr><td>All days, least squares</td><td>0</td><td>0.674</td><td>0.789</td></tr>
+<tr><td>All days, ridge</td><td>32</td><td>0.673</td><td>0.765</td></tr>
+<tr><td>Forgetting (w = 0.7), least squares</td><td>0</td><td>0.449</td><td>0.972</td></tr>
+<tr><td>Forgetting (w = 0.7), ridge</td><td>16</td><td>0.516</td><td>0.870</td></tr></tbody></table></div>
+<figure><svg id="f11" viewBox="0 0 960 300" role="img" aria-label="Value beta over ten days, remembering everything against forgetting, with the forgetting weights"></svg><figcaption><b>Fig. 10 — Remembering against forgetting.</b> Left: the fitted value beta each day, ridge at GCV's λ; the grey step is the truth, 1 then 0.5. Accumulated moments (blue) average the two regimes and sit at 0.67 on day 10; forgetting (orange) reaches 0.52. Both wander with the noise, which is what λ is there to damp. Right: the weight each past day carries with \(w=0.7\). Yesterday counts 0.7, a week ago 0.08.</figcaption></figure>
+<p>Forgetting moves the fit to the new regime; ridge then trades a little of that accuracy for steadiness, pulling the twins towards equal betas. The two dials are separate. \(w\) says how far back the market is still the same market; λ says how much to distrust a correlated pair. A window of fixed length would need old rows subtracted, which these moments allow too, since they add and subtract alike.</p>
+<h3><span class="n">5</span>A Smooth Yield Curve</h3>
+<p class="bg"><b>Background.</b> Central banks and rates desks fit a zero-coupon curve every day from the bonds that happen to trade. Parametric curves such as Nelson–Siegel and Svensson are smooth by design but stiff; splines bend to the data, and a roughness penalty keeps them from bending too far (Fisher, Nychka and Zervos, 1995). Bonds cluster at some maturities and are absent at others, so recovering the curve between them is an ill-posed interpolation: exactly the case a smoothness prior is for.</p>
+<p>Forty bond yields at maturities from three months to thirty years, bunched at the short end, with 5 bp of noise; the true curve is Nelson–Siegel. The unknowns are the curve at twelve knots, and each bond's yield is a linear interpolation between its two neighbours. Between two and three years there is no bond at all. Here the right prior is not "the yields are small" but "the curve is smooth", so the penalty is on curvature, \(\|D_2b\|^2\), with \(D_2\) the second differences. That is generalised Tikhonov, \(\lambda\|\Gamma b\|^2\) with \(\Gamma=D_2\), and the solution is \((G+\lambda D_2^\top D_2)^{-1}c\), still from the moments.</p>
+<div class="scroll"><table class="num"><thead><tr><th>Fit at the knots</th><th>λ</th><th>Worst error, %</th></tr></thead><tbody>
+<tr><td>Least squares</td><td>0</td><td>0.143</td></tr>
+<tr><td>Curvature penalty, GCV</td><td>0.25</td><td>0.097</td></tr>
+<tr><td>Ridge, same λ</td><td>0.25</td><td>3.070</td></tr></tbody></table></div>
+<p>The curvature penalty cuts the worst error by a third. Ridge, with the same λ, is a disaster: it pulls every weakly observed knot towards zero, and the 3-year knot, with one bond near it, falls to 0.51%. The penalty states a belief about the answer, and it has to be the right one.</p>
+<figure><svg id="f8" viewBox="0 0 960 340" role="img" aria-label="Yield curve: true curve, forty observed yields, least squares, curvature-penalised and ridge fits at twelve knots"></svg><figcaption><b>Fig. 11 — Penalise the right thing.</b> Grey: the true curve. Dots: the forty observed yields. The curvature-penalised fit (orange) follows the truth; least squares (dashed) wobbles where bonds are sparse; ridge (purple) collapses towards zero wherever a knot has little data.</figcaption></figure>
+<h3><span class="n">6</span>A Sparse Hedge</h3>
+<p class="bg"><b>Background.</b> A portfolio manager hedges market and sector risk with liquid instruments, futures and ETFs, many of them near substitutes: two index futures that track almost the same stocks, say. Least squares uses all of them, in offsetting sizes chosen by noise. Every extra leg is a trade to execute, margin to post and basis risk to watch, so a hedge with fewer instruments is worth some tracking error, and the lasso prices that trade-off directly.</p>
+<p>A portfolio to hedge with up to six instruments: three index futures that all follow one market factor (correlated 0.81 to 0.89), a sector fund partly tied to the market, a bond future and a currency. The true hedge uses two: 0.8 of the first future and 0.5 of the sector fund. Fit on 260 days, test on the next 2,000.</p>
+<div class="scroll"><table class="num"><thead><tr><th>Hedge fitted on 260 days</th><th>Instruments</th><th>Gross</th><th>Test tracking error per day</th></tr></thead><tbody>
+<tr><td>No hedge</td><td>0</td><td>0</td><td>1.922</td></tr>
+<tr><td>Least squares</td><td>6</td><td>1.550</td><td>0.3740</td></tr>
+<tr><td>Lasso, λ₁ = 20</td><td>2</td><td>1.297</td><td>0.3733</td></tr>
+<tr><td>True hedge</td><td>2</td><td>1.300</td><td>0.3674</td></tr></tbody></table></div>
+<figure><svg id="f12" viewBox="0 0 960 330" role="img" aria-label="Correlation matrix of six hedge instruments and the portfolio, with the lasso's two choices marked"></svg><figcaption><b>Fig. 12 — The candidates, and the two the lasso keeps.</b> Correlations over the 260 training days. The three futures form one block, so any of them hedges the market about as well; the lasso keeps h1, and h4 for the sector. The bond and the currency are nearly unrelated to the portfolio and get nothing.</figcaption></figure>
+<p>The lasso finds the right two instruments, cuts gross notional by a sixth, and tracks no worse. Least squares spreads small, offsetting positions across the twin futures, each one a trade to execute and a position to fund. Two cautions. The L1 penalty only encourages few instruments; a hard count is a cardinality constraint, which is not convex. And a cap on gross notional is an L1 <i>budget</i>, Ivanov's form of the lasso, which <code>reg.q</code> does not implement.</p>
+
 </section>
 <section id="source"><h2>The Source</h2>
 <details open><summary>reg.q</summary><div class="code"><pre>/ reg.q - Tikhonov and Ivanov regularisation in q. One problem, two dials.
@@ -324,6 +359,22 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
   `b`lam1`lam2!(b;l1;l2)}
 .reg.lasso:{[m;l1] .reg.enet[m;l1;0f]}
 
+/ ======================= generalised Tikhonov: a penalty matrix =======================
+/ gtik[m;l;P]: minimise |Ab-y|^2 + l b'Pb, with P = G'G for a penalty operator G (Gamma).
+/ P = I is ridge. P built from second differences (d2) penalises curvature, not size.
+.reg.gtik:{[m;l;P] inv[m[`G]+l*P] mmu m`c}
+/ d2 k: the (k-2) x k second-difference matrix, rows of 1 -2 1. Its P is flip[D] mmu D.
+.reg.d2:{[k] {[k;i] @[k#0f;i+0 1 2;:;1 -2 1f]}[k]each til k-2}
+.reg.pen:{[D] flip[D] mmu D}
+/ GCV with a penalty matrix, and the pick over a grid, as .reg.gcv and .reg.pick
+.reg.ggcv:{[m;l;P] M:inv m[`G]+l*P; m[`n]*.reg.rss[m;M mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu M}
+.reg.gpick:{[m;P;L] L first iasc .reg.ggcv[m;;P]each L}
+
+/ ======================= forgetting: moments that fade =======================
+/ decay[m;w]: scale all four moments by w. Folding a batch in as decay[M;w]+mom[batch] weights
+/ a batch k batches old by w^k: an exponentially weighted regression, still one 2x2 per sym.
+.reg.decay:{[m;w] @[m;`n`G`c`s;*;w]}
+
 / ======================= on the tickerplant: moments per sym =======================
 / Subscribe with upd:{[t;x] if[t=`fill; .reg.upd x]}. Each batch is grouped by sym and its
 / moments added to .reg.M. Fit at any time from .reg.M sym, with any of the solvers above.
@@ -354,8 +405,32 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 / ret = 0.6 ofi1 + 0.3 ofi2 + 0.4 qi + noise with sigma 3: three of seven indicators matter.
 .reg.ai:`ofi1`ofi2`ofi3`ofi4`ofi5`qi`sgn
 .reg.alpha:{[n] w:n cut .reg.z[11;9*n]; o:w[0]+/:.4*w 1+til 5; r:(.6*o 0)+(.3*o 1)+(.4*w 6)+3*w 8;
-  flip(`sym,.reg.ai,`ret)!(enlist n#`ABC),o,(w 6;w 7;r)}</pre></div></details>
-<details><summary>dump.q — thirty-seven tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
+  flip(`sym,.reg.ai,`ret)!(enlist n#`ABC),o,(w 6;w 7;r)}
+
+
+/ betas n: daily rows for the rolling-beta lab. val and qual are two style factors, correlated
+/ 0.9; ret = 1 val + 0.5 qual + noise (sigma 1.5) for the first half, then the betas swap.
+.reg.betas:{[n] w:n cut .reg.z[13;4*n]; v:w 0; q:(.9*v)+.4358899*w 1; h:n div 2;
+  b1:(h#1f),(n-h)#.5; b2:(h#.5),(n-h)#1f; ([] sym:n#`ABC; val:v; qual:q; ret:(b1*v)+(b2*q)+1.5*w 2)}
+
+/ curve n: n bond yields at maturities from 3 months to 30 years, bunched at the short end.
+/ Each row's k1..k12 are linear interpolation weights onto 12 knots, so b is the curve at the
+/ knots. The true curve is Nelson-Siegel (ns); the noise is 5 bp.
+.reg.kn:.25 .5 1 2 3 5 7 10 15 20 25 30f
+.reg.kc:`$"k",'string 1+til 12
+.reg.ns:{[t] x:t%2; e:exp neg x; a:(1-e)%x; 4-(1.5*a)-1.2*a-e}
+.reg.curve:{[n] tau:.25+29.75*{x*x} .reg.u[17;n]; j:10&amp;.reg.kn bin tau;
+  w:(tau-.reg.kn j)%(.reg.kn j+1)-.reg.kn j; A:{[j;w;k]((1-w)*j=k)+w*k=j+1}[j;w]each til 12;
+  flip(.reg.kc,`tau`yld)!A,(tau;.reg.ns[tau]+.05*.reg.z[19;n])}
+
+/ hedge n: six hedge instruments. h1, h2, h3 are index futures on one market factor; h4 is a
+/ sector fund, partly market; h5 a bond future; h6 a currency, partly tied to the sector.
+/ The portfolio is 0.8 h1 + 0.5 h4 + noise (sigma 0.6): two instruments hedge it.
+.reg.hc:`h1`h2`h3`h4`h5`h6
+.reg.hedge:{[n] w:n cut .reg.z[23;8*n]; mk:w 0;
+  H:(mk+.35*w 1;mk+.35*w 2;mk+.6*w 3;(.7*mk)+.7*w 4;w 5;(.5*w 4)+.85*w 6);
+  flip(.reg.hc,`port)!H,enlist(.8*H 0)+(.5*H 3)+.6*w 7}</pre></div></details>
+<details><summary>dump.q — forty tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
 system"l reg.q";
 .t.F:0;
 .t.err:{[f;x;msg] r:@[f;x;{x}]; $[10h=type r;$[r like msg;0f;1f];1f]}   / 0 if f signals msg
@@ -411,6 +486,15 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["alpha: test error, lsq / ridge / lasso";{A:.reg.alpha 5300; T:300#A; V:300_A; tr:.reg.mom[T .reg.ai;T`ret];
   te:.reg.mom[V .reg.ai;V`ret]; e:{[te;b] .reg.rss[te;b]%te`n}te;
   max abs 9.590052366 9.510297957 9.522804038-(e .reg.tik[tr;0f];e .reg.tik[tr;.reg.pick[tr;2 xexp -4+til 15]];e .reg.lasso[tr;100f]`b)};1e-8];
+.t.run["rolling betas: forgetting tracks the swap";{D:{.reg.mom[x`val`qual;x`ret]}each 100 cut .reg.betas 1000;
+  L:2 xexp -4+til 15; E:{.reg.decay[x;.7]+y}\[D]; C:(+\)D; e:last E; c:last C;
+  max abs(.reg.tik[e;.reg.pick[e;L]],.reg.tik[c;.reg.pick[c;L]])-0.51589755 0.86995301 0.67315784 0.76492917};1e-7];
+.t.run["yield curve: smoothness beats size";{T:.reg.curve 40; m:.reg.mom[T .reg.kc;T`yld]; P:.reg.pen .reg.d2 12;
+  l:.reg.gpick[m;P;2 xexp -10+til 15]; t:.reg.ns .reg.kn;
+  max abs(l;max abs .reg.gtik[m;l;P]-t;max abs .reg.tik[m;l]-t)-0.25 0.0970778914 3.0701956199};1e-8];
+.t.run["hedge: lasso keeps h1 and h4";{T:.reg.hedge 2260; tr:.reg.mom[(260#T) .reg.hc;(260#T)`port];
+  te:.reg.mom[(260_T) .reg.hc;(260_T)`port]; b:.reg.lasso[tr;20f]`b;
+  $[.reg.hc[where b&lt;&gt;0]~`h1`h4;abs 0.3733391799-.reg.rss[te;b]%te`n;1f]};1e-8];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F</pre></div></details>
@@ -483,6 +567,29 @@ def alpha(n):
     """seven book indicators, five of them OFI at five levels; next return; as .reg.alpha"""
     w=z(11,9*n).reshape(9,n); f=w[0]; X=np.array([f+.4*w[k] for k in range(1,6)]+[w[6],w[7]])
     return X, .6*X[0]+.3*X[1]+.4*X[5]+3*w[8]
+def decay(m,w): return (m[0]*w,m[1]*w,m[2]*w,m[3]*w)
+def madd(a,b): return tuple(x+y for x,y in zip(a,b))
+def betas(n):
+    """two style factors correlated 0.9; betas swap halfway; as .reg.betas"""
+    w=z(13,4*n).reshape(4,n); v=w[0]; q=.9*v+.4358899*w[1]; h=n//2
+    b1=np.r_[np.full(h,1.),np.full(n-h,.5)]; b2=np.r_[np.full(h,.5),np.full(n-h,1.)]
+    return np.array([v,q]), b1*v+b2*q+1.5*w[2]
+KN=np.array([.25,.5,1,2,3,5,7,10,15,20,25,30.])
+def ns(t): x=t/2.; e=np.exp(-x); a=(1-e)/x; return 4-1.5*a+1.2*(a-e)
+def curve(n):
+    """n bond yields at random maturities; columns are linear hat functions on 12 knots; as .reg.curve"""
+    tau=.25+29.75*u(17,n)**2; j=np.minimum(10,np.searchsorted(KN,tau,side='right')-1)
+    w=(tau-KN[j])/(KN[j+1]-KN[j]); A=np.array([(1-w)*(j==k)+w*(j+1==k) for k in range(12)])
+    return A, ns(tau)+.05*z(19,n), tau
+def secdiff(k): D=np.zeros((k-2,k)); [D.__setitem__((i,slice(i,i+3)),[1,-2,1]) for i in range(k-2)]; return D
+def gtik(m,l,P): return np.linalg.inv(m[1]+l*P)@m[2]
+def ggcv(m,l,P): M=np.linalg.inv(m[1]+l*P); return m[0]*rss(m,M@m[2])/(m[0]-np.trace(m[1]@M))**2
+def gpick(m,P,L): return L[int(np.argmin([ggcv(m,l,P) for l in L]))]
+def hedge(n):
+    """six hedge instruments, four on one market factor; portfolio needs h1 and h4; as .reg.hedge"""
+    w=z(23,8*n).reshape(8,n); mk=w[0]
+    H=np.array([mk+.35*w[1],mk+.35*w[2],mk+.6*w[3],.7*mk+.7*w[4],w[5],.5*w[4]+.85*w[6]])
+    return H, .8*H[0]+.5*H[3]+.6*w[7]
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -511,6 +618,14 @@ if __name__=="__main__":
     print('floors',[round(rss(k,tik(k,0.)),2) for k in D])
     X,r=alpha(5300); tr=mom(X[:,:300],r[:300]); te=mom(X[:,300:],r[300:]); oos=lambda b: rss(te,b)/te[0]
     print('alpha ls',oos(tik(tr,0.)),'ridge',pick(tr,L),oos(tik(tr,pick(tr,L))),'lasso100',oos(enet(tr,100.,0.)),enet(tr,100.,0.),'truth',oos(np.array([.6,.3,0,0,0,.4,0])))
+    X,r=betas(1000); Dd=[mom(X[:,i:i+100],r[i:i+100]) for i in range(0,1000,100)]
+    cu=[Dd[0]]; ew=[Dd[0]]
+    for k in Dd[1:]: cu.append(madd(cu[-1],k)); ew.append(madd(decay(ew[-1],.7),k))
+    for d in (4,9): print('betas day',d+1,'cum ls',tik(cu[d],0.),'cum ridge',tik(cu[d],pick(cu[d],L)),pick(cu[d],L),'ewm ls',tik(ew[d],0.),'ewm ridge',tik(ew[d],pick(ew[d],L)),pick(ew[d],L))
+    A,yv,tau=curve(40); mc=mom(A,yv); P=secdiff(12).T@secdiff(12); Lg=2.0**np.arange(-10,5); lp=gpick(mc,P,Lg); tr=ns(KN)
+    print('curve pick',lp,'err ls',abs(gtik(mc,0.,P)-tr).max(),'smooth',abs(gtik(mc,lp,P)-tr).max(),'ridge',abs(tik(mc,lp)-tr).max())
+    H,pf=hedge(2260); th=mom(H[:,:260],pf[:260]); te=mom(H[:,260:],pf[260:]); b=enet(th,20.,0.)
+    print('hedge ls',rss(te,tik(th,0.))/te[0],abs(tik(th,0.)).sum(),'lasso20',rss(te,b)/te[0],b,abs(b).sum(),'truth',rss(te,np.array([.8,0,0,.5,0,0]))/te[0])
     json.dump(dict(G=m[1].tolist(),c=m[2].tolist(),s=m[3],R=[list(map(float,r)) for r in R]),open('res.json','w'))</pre></div></details>
 <details><summary>libcheck.py — against scikit-learn and cvxpy</summary><div class="code"><pre data-py>"""reg.q's answers against the standard Python libraries.
 Tikhonov against scikit-learn's Ridge, lasso and elastic net against its Lasso and ElasticNet, Ivanov against cvxpy with the budget as a constraint,
@@ -547,48 +662,65 @@ print('all passed' if ok else 'FAILED'); raise SystemExit(0 if ok else 1)</pre><
 </section>
 
 <section id="labs"><h2>Labs</h2>
-<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 37 tests of <code>q dump.q</code> pass on KDB-X 5.0, the lasso, the elastic net and the finance labs included, and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn (<code>Ridge</code>, <code>Lasso</code>, <code>ElasticNet</code>) and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
-<div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
+<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 40 tests of <code>q dump.q</code> pass on KDB-X 5.0, the lasso, the elastic net and all eleven labs included, and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn (<code>Ridge</code>, <code>Lasso</code>, <code>ElasticNet</code>) and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
+<div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="bg">Background: the case for any penalty. Two indicators correlated at 0.98 make least squares divide noise by a small eigenvalue; λ adds a floor under every eigenvalue, so the weak direction stops dominating.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
 <div class="code"><pre>q)t:.reg.sim 200
 q)m:.reg.mom[t`imb`micro;t`ret]
 q).reg.tik[m]each 0 5 20f</pre></div></div>
-<div class="lab"><div><h3><span class="n">B</span>The Budget</h3><p>Ivanov at ρ = 1.4, then hand its λ to Tikhonov. Then a budget too big to matter.</p><p class="notice">Expect b = 0.2766 1.3724 and λ = 4.9806; then the same b; then λ = 0.</p></div>
+<div class="lab"><div><h3><span class="n">B</span>The Budget</h3><p>Ivanov at ρ = 1.4, then hand its λ to Tikhonov. Then a budget too big to matter.</p><p class="bg">Background: a budget is how risk is usually set in practice, as a limit in the units of the answer. The lab checks that the λ Ivanov finds, handed to Tikhonov, gives back the same weights.</p><p class="notice">Expect b = 0.2766 1.3724 and λ = 4.9806; then the same b; then λ = 0.</p></div>
 <div class="code"><pre>q)r:.reg.iv[m;1.4]
 q)r
 q).reg.tik[m;r`lam]              / the bridge
-q).reg.step[m;1.4]\[6;0f]        / Fig. 2's steps
+q).reg.step[m;1.4]\[6;0f]        / Fig. 3's steps
 q).reg.iv[m;10f]</pre></div></div>
-<div class="lab"><div><h3><span class="n">C</span>The Stream</h3><p>Fig. 3: refit as the rows arrive, and print the size under each dial.</p><p class="notice">Expect tik to rise from 1.359 to 1.446, iv to stay at 1.2, and lam to run from 79.4 to 7,655.</p></div>
+<div class="lab"><div><h3><span class="n">C</span>The Stream</h3><p>Fig. 4: refit as the rows arrive, and print the size under each dial.</p><p class="bg">Background: on a tickerplant the moments only grow. A fixed λ is fixed in absolute terms, so its pull fades as rows arrive; a fixed budget keeps its meaning.</p><p class="notice">Expect tik to rise from 1.359 to 1.446, iv to stay at 1.2, and lam to run from 79.4 to 7,655.</p></div>
 <div class="code"><pre>q)T:.reg.sim 20000
 q)f:{k:.reg.mom[x`imb`micro;x`ret]; r:.reg.iv[k;1.2]; `n`tik`iv`lam!(k`n;.reg.nrm .reg.tik[k;20f];.reg.nrm r`b;r`lam)}
 q){f x#T}each 200 500 1000 2000 5000 10000 20000</pre></div></div>
-<div class="lab"><div><h3><span class="n">D</span>Choosing</h3><p>Morozov with the true noise, then just above the floor, then GCV on powers of two.</p><p class="notice">Expect b = 0.6570 0.8163 and λ = 61.8468, with squared error 1800; then λ = 2.3734; then an <code>'infeasible</code> error; then 8.</p></div>
+<div class="lab"><div><h3><span class="n">D</span>Choosing</h3><p>Morozov with the true noise, then just above the floor, then GCV on powers of two.</p><p class="bg">Background: two rules for setting the dial with no one watching, one that needs the noise level and one that does not.</p><p class="notice">Expect b = 0.6570 0.8163 and λ = 61.8468, with squared error 1800; then λ = 2.3734; then an <code>'infeasible</code> error; then 8.</p></div>
 <div class="code"><pre>q)r:.reg.mor[m;1800f]
 q).reg.rss[m;r`b]
 q).reg.mor[m;1782f]`lam
 q).reg.mor[m;1700f]              / below the floor: 'infeasible
 q).reg.pick[m;2 xexp -4+til 15]</pre></div></div>
-<div class="lab"><div><h3><span class="n">E</span>Lasso and Elastic Net</h3><p>Ridge by coordinate descent, then the lasso dropping <code>imb</code>, then the elastic net keeping it.</p><p class="notice">Expect 0.5938 1.0087; then 0 1.6470; then 0.5811 1.0000.</p></div>
+<div class="lab"><div><h3><span class="n">E</span>Lasso and Elastic Net</h3><p>Ridge by coordinate descent, then the lasso dropping <code>imb</code>, then the elastic net keeping it.</p><p class="bg">Background: L1 instead of L2. The same moments, a different measure of size, and weights that can be exactly zero.</p><p class="notice">Expect 0.5938 1.0087; then 0 1.6470; then 0.5811 1.0000.</p></div>
 <div class="code"><pre>q).reg.enet[m;0f;20f]`b          / = .reg.tik[m;20f]
 q).reg.lasso[m;10f]`b
 q).reg.enet[m;10f;20f]`b</pre></div></div>
-<div class="lab"><div><h3><span class="n">F</span>Market Impact</h3><p>Ten days of fills, fitted day by day: least squares, then ridge at GCV's λ.</p><p class="notice">Expect day 1 least squares 0.6689 0.8344 1.4902; spread-weight s.d. 0.281 for least squares, 0.186 for ridge.</p></div>
+<div class="lab"><div><h3><span class="n">F</span>Market Impact</h3><p>Ten days of fills, fitted day by day: least squares, then ridge at GCV's λ.</p><p class="bg">Background: impact models feed pre-trade cost estimates and algorithm schedules. Their correlated indicators make per-day weights jump; this lab measures how much ridge steadies them.</p><p class="notice">Expect day 1 least squares 0.6689 0.8344 1.4902; spread-weight s.d. 0.281 for least squares, 0.186 for ridge.</p></div>
 <div class="code"><pre>q)D:{.reg.mom[x`spr`vol`rp;x`slip]}each 200 cut .reg.impact 2000
 q)L:2 xexp -4+til 15
 q)ls:.reg.tik[;0f]each D
 q)rg:{.reg.tik[x;.reg.pick[x;y]]}[;L]each D
 q)(avg ls;sdev each flip ls;avg rg;sdev each flip rg)   / mean, s.d. per weight</pre></div></div>
-<div class="lab"><div><h3><span class="n">G</span>Short-Horizon Alpha</h3><p>Fit on 300 rows, score on the next 5,000, from moments alone.</p><p class="notice">Expect 9.590, 9.510 and 9.523; the lasso keeps ofi1, ofi3 and qi.</p></div>
+<div class="lab"><div><h3><span class="n">G</span>Short-Horizon Alpha</h3><p>Fit on 300 rows, score on the next 5,000, from moments alone.</p><p class="bg">Background: book-based prediction at a few seconds' horizon, where the signal is faint and overfitting is easy. Everything is scored out of sample, from the test rows' moments.</p><p class="notice">Expect 9.590, 9.510 and 9.523; the lasso keeps ofi1, ofi3 and qi.</p></div>
 <div class="code"><pre>q)A:.reg.alpha 5300; T:300#A; V:300_A
 q)tr:.reg.mom[T .reg.ai;T`ret]; te:.reg.mom[V .reg.ai;V`ret]
 q)e:{[te;b] .reg.rss[te;b]%te`n}te       / test error per row
 q)e .reg.tik[tr;0f]
 q)e .reg.tik[tr;.reg.pick[tr;2 xexp -4+til 15]]
 q)b:.reg.lasso[tr;100f]`b; (e b;.reg.ai where b&lt;&gt;0)</pre></div></div>
-<div class="lab"><div><h3><span class="n">H</span>Choosing λ Live</h3><p>GCV each day, then Morozov at the true noise, trapped where it refuses.</p><p class="notice">Expect GCV 8 on every day but the last (4); Morozov λ on days 1, 8 and 9 only (113.6, 42.2, 74.3), <code>`refused</code> elsewhere.</p></div>
+<div class="lab"><div><h3><span class="n">H</span>Choosing λ Live</h3><p>GCV each day, then Morozov at the true noise, trapped where it refuses.</p><p class="bg">Background: Lab D on real days. Morozov's target is fixed; each day's least-squares floor is not, and that decides whether it can run.</p><p class="notice">Expect GCV 8 on every day but the last (4); Morozov λ on days 1, 8 and 9 only (113.6, 42.2, 74.3), <code>`refused</code> elsewhere.</p></div>
 <div class="code"><pre>q).reg.pick[;L]each D
 q){@[{.reg.mor[x;800f]`lam};x;`refused]}each D
 q){.reg.rss[x;.reg.tik[x;0f]]}each D     / each day's floor</pre></div></div>
+<div class="lab"><div><h3><span class="n">I</span>Rolling Betas</h3><p>Ten days, accumulated two ways, with ridge at GCV's λ.</p><p class="bg">Background: exposures drift, and risk systems weight recent days more, as RiskMetrics did with a daily decay of 0.94. Here the decay is applied to the moments themselves.</p><p class="notice">Expect, on day 10, 0.516 0.870 with forgetting and 0.673 0.765 without.</p></div>
+<div class="code"><pre>q)D:{.reg.mom[x`val`qual;x`ret]}each 100 cut .reg.betas 1000
+q)E:{.reg.decay[x;.7]+y}\[D]             / forgetting, w = 0.7
+q)C:(+\)D                                / remembering everything
+q)fit:{.reg.tik[x;.reg.pick[x;2 xexp -4+til 15]]}
+q)(fit last E;fit last C)</pre></div></div>
+<div class="lab"><div><h3><span class="n">J</span>Yield Curve</h3><p>Forty bonds, twelve knots, a curvature penalty chosen by GCV; then ridge at the same λ.</p><p class="bg">Background: a zero curve from the bonds that trade, with gaps between them. A penalty on curvature encodes "smooth", which is what a curve should be; ridge encodes "small", which it should not.</p><p class="notice">Expect λ = 0.25, worst error 0.097 against 3.07 for ridge.</p></div>
+<div class="code"><pre>q)T:.reg.curve 40; m:.reg.mom[T .reg.kc;T`yld]
+q)P:.reg.pen .reg.d2 12                  / D2'D2
+q)l:.reg.gpick[m;P;2 xexp -10+til 15]
+q)t:.reg.ns .reg.kn                       / the true curve at the knots
+q)(l;max abs .reg.gtik[m;l;P]-t;max abs .reg.tik[m;l]-t)</pre></div></div>
+<div class="lab"><div><h3><span class="n">K</span>Sparse Hedge</h3><p>Fit on 260 days, test on 2,000: least squares on all six, then the lasso.</p><p class="bg">Background: hedging with near-substitute futures and funds. Each extra leg costs execution, margin and monitoring, so fewer instruments are worth a little tracking error.</p><p class="notice">Expect the lasso to keep h1 and h4, gross 1.297, test error 0.3733.</p></div>
+<div class="code"><pre>q)T:.reg.hedge 2260; F:260#T; V:260_T
+q)tr:.reg.mom[F .reg.hc;F`port]; te:.reg.mom[V .reg.hc;V`port]
+q)b:.reg.lasso[tr;20f]`b
+q)(.reg.hc where b&lt;&gt;0;sum abs b;.reg.rss[te;b]%te`n)</pre></div></div>
 </section>
 
 <section id="references"><h2>References</h2><ul class="refs">
@@ -600,6 +732,11 @@ q){.reg.rss[x;.reg.tik[x;0f]]}each D     / each day's floor</pre></div></div>
 <li><b>Morozov, V. A. (1966).</b> On the solution of functional equations by the method of regularization. <i>Soviet Math. Dokl.</i>, 7, 414–417.</li>
 <li><b>Golub, G. H., Heath, M., &amp; Wahba, G. (1979).</b> Generalized cross-validation as a method for choosing a good ridge parameter. <i>Technometrics</i>, 21, 215–223.</li>
 <li><b>Morozov, V. A. (1971).</b> The optimality of the discrepancy criterion in the problem of computing the values of unbounded operators. <i>Zh. Vychisl. Mat. Mat. Fiz.</i>, 11(4), 1019–1024; <i>USSR Comput. Math. Math. Phys.</i>, 11(4), 250–257.</li>
+<li><b>Almgren, R., &amp; Chriss, N. (2000).</b> Optimal execution of portfolio transactions. <i>Journal of Risk</i>, 3, 5–39. The execution framework that impact models feed.</li>
+<li><b>Cont, R., Kukanov, A., &amp; Stoikov, S. (2014).</b> The price impact of order book events. <i>Journal of Financial Econometrics</i>, 12, 47–88. Order-flow imbalance.</li>
+<li><b>J.P. Morgan / Reuters (1996).</b> <i>RiskMetrics — Technical Document</i>, 4th ed. Exponential weighting with a daily decay of 0.94.</li>
+<li><b>Fisher, M., Nychka, D., &amp; Zervos, D. (1995).</b> Fitting the term structure of interest rates with smoothing splines. Federal Reserve Board, FEDS 1995-1. A roughness penalty for yield curves.</li>
+<li><b>Nelson, C. R., &amp; Siegel, A. F. (1987).</b> Parsimonious modeling of yield curves. <i>J. Business</i>, 60, 473–489. The true curve in Lab J.</li>
 <li><b>Tibshirani, R. (1996).</b> Regression shrinkage and selection via the lasso. <i>J. R. Statist. Soc. B</i>, 58, 267–288. The lasso, stated as an L1 budget.</li>
 <li><b>Zou, H., &amp; Hastie, T. (2005).</b> Regularization and variable selection via the elastic net. <i>J. R. Statist. Soc. B</i>, 67, 301–320. The grouping effect.</li>
 <li><b>Friedman, J., Hastie, T., &amp; Tibshirani, R. (2010).</b> Regularization paths for generalized linear models via coordinate descent. <i>J. Stat. Software</i>, 33(1). The coordinate descent used here.</li>
@@ -686,6 +823,40 @@ const X=v=>160+v/1.8*760;let s='';for(const v of[0,.5,1,1.5])s+=L(X(v),20,X(v),2
 nm.forEach((n,j)=>{const y0=50+j*80;s+=T(150,y0+12,n,'fg','end')+`<rect x="${X(tru[j])-2}" y="${y0-14}" width="4" height="52" fill="var(--muted)" opacity=".5"/>`;
 LS.forEach(b=>s+=`<circle cx="${X(b[j])}" cy="${y0}" r="5" fill="none" stroke="var(--s0)" stroke-width="1.6"/>`);RG.forEach(b=>s+=dot(X(b[j]),y0+24,'s1',5))});
 s+=T(X(1.62),62,'○ least squares','s0')+T(X(1.62),82,'● ridge (GCV)','s1');$('f7').innerHTML=s}
+
+{const Y={"kn": [0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 25.0, 30.0], "tau": [0.25, 1.909, 21.507, 19.15, 0.347, 15.771, 19.279, 8.948, 9.185, 23.803, 8.28, 20.749, 0.725, 10.526, 24.824, 0.251, 5.24, 0.76, 8.235, 0.803, 0.531, 13.81, 0.255, 20.128, 4.656, 27.541, 9.693, 0.655, 0.404, 25.444, 6.975, 27.517, 6.592, 19.62, 8.091, 10.257, 17.202, 22.201, 21.625, 1.571], "y": [2.5863, 3.3158, 3.9633, 3.9526, 2.6414, 3.8913, 3.9925, 3.9285, 3.9324, 3.9651, 3.8367, 3.9945, 2.8792, 3.9448, 4.0421, 2.7199, 3.8079, 3.0217, 3.8964, 2.9969, 2.8236, 3.85, 2.6951, 4.0109, 3.764, 3.8659, 3.9649, 2.8684, 2.7704, 3.9152, 3.8022, 3.96, 3.8672, 3.9546, 3.914, 3.973, 4.0659, 4.0401, 3.9423, 3.2337], "ls": [2.6572, 2.7832, 3.1264, 3.3289, 3.5241, 3.8138, 3.8336, 3.9645, 3.8961, 3.9956, 3.9807, 3.8372], "sm": [2.646, 2.8197, 3.0783, 3.3466, 3.5959, 3.7796, 3.862, 3.9397, 3.9398, 3.9871, 3.9696, 3.8829], "rg": [2.4894, 2.7056, 2.7362, 2.8268, 0.5067, 3.5514, 3.6057, 3.8312, 3.454, 3.8855, 3.9295, 2.6296], "tr": [[0.25, 2.659], [0.5, 2.8], [0.75, 2.9251], [1.0, 3.0361], [1.25, 3.1346], [1.5, 3.2221], [1.75, 3.2998], [2.0, 3.3689], [2.25, 3.4303], [2.5, 3.485], [2.75, 3.5336], [3.0, 3.5769], [3.25, 3.6154], [3.5, 3.6498], [3.75, 3.6805], [4.0, 3.7079], [4.25, 3.7324], [4.5, 3.7542], [4.75, 3.7738], [5.0, 3.7913], [5.25, 3.8071], [5.5, 3.8212], [5.75, 3.8338], [6.0, 3.8452], [6.25, 3.8555], [6.5, 3.8647], [6.75, 3.8731], [7.0, 3.8806], [7.25, 3.8875], [7.5, 3.8937], [7.75, 3.8993], [8.0, 3.9044], [8.25, 3.9091], [8.5, 3.9133], [8.75, 3.9172], [9.0, 3.9207], [9.25, 3.924], [9.5, 3.927], [9.75, 3.9298], [10.0, 3.9323], [10.25, 3.9347], [10.5, 3.9369], [10.75, 3.9389], [11.0, 3.9408], [11.25, 3.9425], [11.5, 3.9442], [11.75, 3.9457], [12.0, 3.9471], [12.25, 3.9485], [12.5, 3.9498], [12.75, 3.951], [13.0, 3.9521], [13.25, 3.9532], [13.5, 3.9542], [13.75, 3.9552], [14.0, 3.9561], [14.25, 3.957], [14.5, 3.9578], [14.75, 3.9586], [15.0, 3.9594], [15.25, 3.9601], [15.5, 3.9608], [15.75, 3.9615], [16.0, 3.9621], [16.25, 3.9627], [16.5, 3.9633], [16.75, 3.9639], [17.0, 3.9645], [17.25, 3.965], [17.5, 3.9655], [17.75, 3.966], [18.0, 3.9665], [18.25, 3.967], [18.5, 3.9675], [18.75, 3.9679], [19.0, 3.9683], [19.25, 3.9688], [19.5, 3.9692], [19.75, 3.9696], [20.0, 3.9699], [20.25, 3.9703], [20.5, 3.9707], [20.75, 3.971], [21.0, 3.9714], [21.25, 3.9717], [21.5, 3.9721], [21.75, 3.9724], [22.0, 3.9727], [22.25, 3.973], [22.5, 3.9733], [22.75, 3.9736], [23.0, 3.9739], [23.25, 3.9742], [23.5, 3.9745], [23.75, 3.9747], [24.0, 3.975], [24.25, 3.9753], [24.5, 3.9755], [24.75, 3.9758], [25.0, 3.976], [25.25, 3.9762], [25.5, 3.9765], [25.75, 3.9767], [26.0, 3.9769], [26.25, 3.9771], [26.5, 3.9774], [26.75, 3.9776], [27.0, 3.9778], [27.25, 3.978], [27.5, 3.9782], [27.75, 3.9784], [28.0, 3.9786], [28.25, 3.9788], [28.5, 3.9789], [28.75, 3.9791], [29.0, 3.9793], [29.25, 3.9795], [29.5, 3.9797], [29.75, 3.9798], [30.0, 3.98]]},X=t=>70+t/30*860,V=v=>300-(v-2.3)/1.9*280;let s='<defs><clipPath id="c8"><rect x="60" y="10" width="890" height="300"/></clipPath></defs>';
+for(const v of[2.5,3,3.5,4])s+=L(70,V(v),930,V(v),'line',1,'stroke-opacity=".5"')+T(62,V(v)+4,v.toFixed(1)+'%','muted','end');
+for(const t of[0,2,5,10,20,30])s+=T(X(t),326,t+'y','muted','middle');
+s+=P(Y.tr.map(q=>[X(q[0]),V(q[1])]),'muted',5,'stroke-opacity=".45"');Y.tau.forEach((t,i)=>s+=dot(X(t),V(Y.y[i]),'fg',2.6));
+const kp=k=>Y.kn.map((t,i)=>[X(t),V(Y[k][i])]);
+s+='<g clip-path="url(#c8)">'+P(kp('rg'),'s1',1.8)+'</g>'+P(kp('ls'),'s0',1.8,'stroke-dasharray="5 4"')+P(kp('sm'),'sig',2.6)+kp('sm').map(p=>dot(p[0],p[1],'sig',3.5)).join('');
+s+=T(X(3)+6,312,'ridge: 0.51% at 3y','s1')+T(X(30),V(3.7),'curvature penalty','sig','end')+T(X(30),V(3.6),'least squares','s0','end')+T(X(30),V(3.5),'ridge','s1','end')+T(X(30),V(3.4),'truth','muted','end');$('f8').innerHTML=s}
+
+{const box=(x,y,w,h,c,t,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--${f||'code-bg'})" stroke="var(--${c})" stroke-width="1.6"/>`+T(x+w/2,y+h/2+5,t,'fg','middle');
+const ar=(x1,y1,x2,y2)=>L(x1,y1,x2,y2,'muted',1.4)+`<path d="M${x2} ${y2} l-8 -4 v8z" fill="var(--muted)"/>`;
+let s=`<rect x="20" y="40" width="130" height="150" rx="4" fill="var(--s0-bg)" stroke="var(--s0)"/>`+T(85,30,'rows 1–300','s0','middle')+T(85,120,'train','s0','middle');
+s+=`<rect x="150" y="40" width="250" height="150" rx="4" fill="var(--s1-bg)" stroke="var(--s1)"/>`+T(275,30,'rows 301–5,300','s1','middle')+T(275,120,'test','s1','middle');
+s+=box(20,205,130,34,'s0','mom → fit b')+box(150,205,250,34,'s1','mom → rss[te;b] ÷ n');
+const E=[['least squares',.092,'s0'],['ridge, GCV',.012,'sig'],['lasso, λ₁ = 100',.025,'s1']],X=v=>600+v/.1*320;
+s+=T(480,30,'excess test error over the true weights','fg');E.forEach((e,i)=>{const y=60+i*55;s+=T(590,y+22,e[0],'fg','end')+`<rect x="600" y="${y}" width="${X(e[1])-600}" height="32" fill="var(--${e[2]})" opacity=".8"/>`+T(X(e[1])+8,y+22,e[1].toFixed(3),'fg')});
+$('f9').innerHTML=s}
+{const F=[721.5, 890.7, 857.8, 803.4, 878.5, 844.4, 864.6, 780.1, 761.5, 825.9],X=v=>80+(v-700)/210*820;let s=`<rect x="${X(800-80)}" y="60" width="${X(880)-X(720)}" height="90" fill="var(--muted)" opacity=".12"/>`;
+for(const v of[700,750,800,850,900])s+=T(X(v),198,v,'muted','middle');s+=T(490,222,'each day’s least-squares floor, squared error','muted','middle');
+s+=L(X(800),40,X(800),165,'sig',2.5)+T(X(800),32,'δ² = nσ² = 800','sig','middle');
+F.forEach((f,i)=>{const ok=f<800,y=74+(i%5)*17;s+=dot(X(f),y,ok?'ok':'bad',7)+T(X(f),y+4,i+1,'onc','middle')});
+s+=T(X(795),172,'← feasible: floor below target','ok','end')+T(X(805),172,'refused: floor above target →','bad');$('f10').innerHTML=s}
+{const CU=[[1.153, 0.521], [0.95, 0.545], [0.849, 0.607], [0.735, 0.708], [0.838, 0.645], [0.786, 0.676], [0.754, 0.686], [0.737, 0.71], [0.734, 0.716], [0.673, 0.765]],EW=[[1.153, 0.521], [0.904, 0.557], [0.787, 0.632], [0.638, 0.766], [0.819, 0.654], [0.717, 0.705], [0.695, 0.717], [0.665, 0.761], [0.673, 0.758], [0.516, 0.87]],X=d=>70+(d-1)/9*520,Y=v=>260-(v-.3)/1*230;let s='';
+for(const v of[.4,.6,.8,1,1.2])s+=L(70,Y(v),590,Y(v),'line',1,'stroke-opacity=".5"')+T(62,Y(v)+4,v.toFixed(1),'muted','end');for(let d=1;d<=10;d++)s+=T(X(d),282,d,'muted','middle');s+=T(330,298,'day','muted','middle');
+s+=`<path d="M${X(1)} ${Y(1)} H${X(5.5)} V${Y(.5)} H${X(10)}" fill="none" stroke="var(--muted)" stroke-width="5" opacity=".4"/>`;
+s+=P(CU.map((b,i)=>[X(i+1),Y(b[0])]),'s0',2.4)+P(EW.map((b,i)=>[X(i+1),Y(b[0])]),'sig',2.4)+CU.map((b,i)=>dot(X(i+1),Y(b[0]),'s0',3.5)).join('')+EW.map((b,i)=>dot(X(i+1),Y(b[0]),'sig',3.5)).join('');
+s+=T(X(10)+8,Y(.673)+4,'remember','s0')+T(X(10)+8,Y(.516)+4,'forget','sig')+T(70,18,'value beta, ridge at GCV’s λ','fg');
+s+=T(700,18,'weight of a day k days old','fg');for(let k=0;k<10;k++){const h=.7**k*200;s+=`<rect x="${700+k*24}" y="${240-h}" width="18" height="${h}" fill="var(--sig)" opacity=".75"/>`+T(709+k*24,258,k,'muted','middle')}s+=T(820,280,'k, days ago','muted','middle');
+$('f11').innerHTML=s}
+{const C=[[1.0, 0.89, 0.81, 0.67, -0.01, -0.01, 0.86], [0.89, 1.0, 0.81, 0.67, -0.01, -0.01, 0.8], [0.81, 0.81, 1.0, 0.6, 0.0, -0.01, 0.71], [0.67, 0.67, 0.6, 1.0, -0.02, 0.38, 0.78], [-0.01, -0.01, 0.0, -0.02, 1.0, 0.03, -0.0], [-0.01, -0.01, -0.01, 0.38, 0.03, 1.0, 0.13], [0.86, 0.8, 0.71, 0.78, -0.0, 0.13, 1.0]],n=['h1','h2','h3','h4','h5','h6','port'],c=46,x0=330,y0=20;let s='';
+C.forEach((row,i)=>row.forEach((v,j)=>{const a=Math.abs(v);s+=`<rect x="${x0+j*c}" y="${y0+i*c}" width="${c-2}" height="${c-2}" fill="var(--${v>=0?'s0':'bad'})" opacity="${(.08+.85*a).toFixed(2)}"/>`+T(x0+j*c+c/2-1,y0+i*c+c/2+4,v.toFixed(2).replace('-0.00','0.00'),a>.55?'onc':'fg','middle')}));
+n.forEach((t,i)=>{const k=i==0||i==3;s+=T(x0-8,y0+i*c+c/2+4,t,k?'sig':'fg','end')+T(x0+i*c+c/2-1,y0+7*c+16,t,k?'sig':'fg','middle')});
+for(const i of[0,3])s+=`<rect x="${x0-46}" y="${y0+i*c+2}" width="42" height="${c-6}" fill="none" stroke="var(--sig)" stroke-width="2" rx="4"/>`;
+s+=T(x0+7*c+24,y0+40,'kept by the lasso','sig')+T(x0+7*c+24,y0+60,'(h1 and h4)','sig');$('f12').innerHTML=s}
 const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const QK='abs|acos|all|and|any|asc|asin|atan|avg|ceiling|cols|cos|count|cut|deltas|desc|distinct|each|enlist|exec|exit|exp|first|flip|floor|from|group|if|in|inv|key|last|like|log|lsq|max|min|mmu|mod|neg|not|null|or|over|peach|prd|raze|reverse|scan|select|show|sqrt|string|sum|sums|system|til|type|update|value|where|while|within|xexp';
 const QR=new RegExp('((?:^|(?<=\\s))\\/(?: .*)?$)|("(?:[^"\\\\]|\\\\.)*")|(^q\\))|(`[\\w.:]*)|((?<![\\w.])\\.[a-zA-Z][\\w.]*)|((?<![\\w.])-?\\d+(?:\\.\\d*)?(?:e-?\\d+)?[bhijefnptdzuvs]?(?![\\w]))|(\\b(?:'+QK+')\\b)','gm');

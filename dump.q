@@ -54,6 +54,15 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["alpha: test error, lsq / ridge / lasso";{A:.reg.alpha 5300; T:300#A; V:300_A; tr:.reg.mom[T .reg.ai;T`ret];
   te:.reg.mom[V .reg.ai;V`ret]; e:{[te;b] .reg.rss[te;b]%te`n}te;
   max abs 9.590052366 9.510297957 9.522804038-(e .reg.tik[tr;0f];e .reg.tik[tr;.reg.pick[tr;2 xexp -4+til 15]];e .reg.lasso[tr;100f]`b)};1e-8];
+.t.run["rolling betas: forgetting tracks the swap";{D:{.reg.mom[x`val`qual;x`ret]}each 100 cut .reg.betas 1000;
+  L:2 xexp -4+til 15; E:{.reg.decay[x;.7]+y}\[D]; C:(+\)D; e:last E; c:last C;
+  max abs(.reg.tik[e;.reg.pick[e;L]],.reg.tik[c;.reg.pick[c;L]])-0.51589755 0.86995301 0.67315784 0.76492917};1e-7];
+.t.run["yield curve: smoothness beats size";{T:.reg.curve 40; m:.reg.mom[T .reg.kc;T`yld]; P:.reg.pen .reg.d2 12;
+  l:.reg.gpick[m;P;2 xexp -10+til 15]; t:.reg.ns .reg.kn;
+  max abs(l;max abs .reg.gtik[m;l;P]-t;max abs .reg.tik[m;l]-t)-0.25 0.0970778914 3.0701956199};1e-8];
+.t.run["hedge: lasso keeps h1 and h4";{T:.reg.hedge 2260; tr:.reg.mom[(260#T) .reg.hc;(260#T)`port];
+  te:.reg.mom[(260_T) .reg.hc;(260_T)`port]; b:.reg.lasso[tr;20f]`b;
+  $[.reg.hc[where b<>0]~`h1`h4;abs 0.3733391799-.reg.rss[te;b]%te`n;1f]};1e-8];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F

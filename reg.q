@@ -108,6 +108,22 @@
   `b`lam1`lam2!(b;l1;l2)}
 .reg.lasso:{[m;l1] .reg.enet[m;l1;0f]}
 
+/ ======================= generalised Tikhonov: a penalty matrix =======================
+/ gtik[m;l;P]: minimise |Ab-y|^2 + l b'Pb, with P = G'G for a penalty operator G (Gamma).
+/ P = I is ridge. P built from second differences (d2) penalises curvature, not size.
+.reg.gtik:{[m;l;P] inv[m[`G]+l*P] mmu m`c}
+/ d2 k: the (k-2) x k second-difference matrix, rows of 1 -2 1. Its P is flip[D] mmu D.
+.reg.d2:{[k] {[k;i] @[k#0f;i+0 1 2;:;1 -2 1f]}[k]each til k-2}
+.reg.pen:{[D] flip[D] mmu D}
+/ GCV with a penalty matrix, and the pick over a grid, as .reg.gcv and .reg.pick
+.reg.ggcv:{[m;l;P] M:inv m[`G]+l*P; m[`n]*.reg.rss[m;M mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu M}
+.reg.gpick:{[m;P;L] L first iasc .reg.ggcv[m;;P]each L}
+
+/ ======================= forgetting: moments that fade =======================
+/ decay[m;w]: scale all four moments by w. Folding a batch in as decay[M;w]+mom[batch] weights
+/ a batch k batches old by w^k: an exponentially weighted regression, still one 2x2 per sym.
+.reg.decay:{[m;w] @[m;`n`G`c`s;*;w]}
+
 / ======================= on the tickerplant: moments per sym =======================
 / Subscribe with upd:{[t;x] if[t=`fill; .reg.upd x]}. Each batch is grouped by sym and its
 / moments added to .reg.M. Fit at any time from .reg.M sym, with any of the solvers above.
@@ -139,3 +155,27 @@
 .reg.ai:`ofi1`ofi2`ofi3`ofi4`ofi5`qi`sgn
 .reg.alpha:{[n] w:n cut .reg.z[11;9*n]; o:w[0]+/:.4*w 1+til 5; r:(.6*o 0)+(.3*o 1)+(.4*w 6)+3*w 8;
   flip(`sym,.reg.ai,`ret)!(enlist n#`ABC),o,(w 6;w 7;r)}
+
+
+/ betas n: daily rows for the rolling-beta lab. val and qual are two style factors, correlated
+/ 0.9; ret = 1 val + 0.5 qual + noise (sigma 1.5) for the first half, then the betas swap.
+.reg.betas:{[n] w:n cut .reg.z[13;4*n]; v:w 0; q:(.9*v)+.4358899*w 1; h:n div 2;
+  b1:(h#1f),(n-h)#.5; b2:(h#.5),(n-h)#1f; ([] sym:n#`ABC; val:v; qual:q; ret:(b1*v)+(b2*q)+1.5*w 2)}
+
+/ curve n: n bond yields at maturities from 3 months to 30 years, bunched at the short end.
+/ Each row's k1..k12 are linear interpolation weights onto 12 knots, so b is the curve at the
+/ knots. The true curve is Nelson-Siegel (ns); the noise is 5 bp.
+.reg.kn:.25 .5 1 2 3 5 7 10 15 20 25 30f
+.reg.kc:`$"k",'string 1+til 12
+.reg.ns:{[t] x:t%2; e:exp neg x; a:(1-e)%x; 4-(1.5*a)-1.2*a-e}
+.reg.curve:{[n] tau:.25+29.75*{x*x} .reg.u[17;n]; j:10&.reg.kn bin tau;
+  w:(tau-.reg.kn j)%(.reg.kn j+1)-.reg.kn j; A:{[j;w;k]((1-w)*j=k)+w*k=j+1}[j;w]each til 12;
+  flip(.reg.kc,`tau`yld)!A,(tau;.reg.ns[tau]+.05*.reg.z[19;n])}
+
+/ hedge n: six hedge instruments. h1, h2, h3 are index futures on one market factor; h4 is a
+/ sector fund, partly market; h5 a bond future; h6 a currency, partly tied to the sector.
+/ The portfolio is 0.8 h1 + 0.5 h4 + noise (sigma 0.6): two instruments hedge it.
+.reg.hc:`h1`h2`h3`h4`h5`h6
+.reg.hedge:{[n] w:n cut .reg.z[23;8*n]; mk:w 0;
+  H:(mk+.35*w 1;mk+.35*w 2;mk+.6*w 3;(.7*mk)+.7*w 4;w 5;(.5*w 4)+.85*w 6);
+  flip(.reg.hc,`port)!H,enlist(.8*H 0)+(.5*H 3)+.6*w 7}

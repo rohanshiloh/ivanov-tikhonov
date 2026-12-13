@@ -67,6 +67,29 @@ def alpha(n):
     """seven book indicators, five of them OFI at five levels; next return; as .reg.alpha"""
     w=z(11,9*n).reshape(9,n); f=w[0]; X=np.array([f+.4*w[k] for k in range(1,6)]+[w[6],w[7]])
     return X, .6*X[0]+.3*X[1]+.4*X[5]+3*w[8]
+def decay(m,w): return (m[0]*w,m[1]*w,m[2]*w,m[3]*w)
+def madd(a,b): return tuple(x+y for x,y in zip(a,b))
+def betas(n):
+    """two style factors correlated 0.9; betas swap halfway; as .reg.betas"""
+    w=z(13,4*n).reshape(4,n); v=w[0]; q=.9*v+.4358899*w[1]; h=n//2
+    b1=np.r_[np.full(h,1.),np.full(n-h,.5)]; b2=np.r_[np.full(h,.5),np.full(n-h,1.)]
+    return np.array([v,q]), b1*v+b2*q+1.5*w[2]
+KN=np.array([.25,.5,1,2,3,5,7,10,15,20,25,30.])
+def ns(t): x=t/2.; e=np.exp(-x); a=(1-e)/x; return 4-1.5*a+1.2*(a-e)
+def curve(n):
+    """n bond yields at random maturities; columns are linear hat functions on 12 knots; as .reg.curve"""
+    tau=.25+29.75*u(17,n)**2; j=np.minimum(10,np.searchsorted(KN,tau,side='right')-1)
+    w=(tau-KN[j])/(KN[j+1]-KN[j]); A=np.array([(1-w)*(j==k)+w*(j+1==k) for k in range(12)])
+    return A, ns(tau)+.05*z(19,n), tau
+def secdiff(k): D=np.zeros((k-2,k)); [D.__setitem__((i,slice(i,i+3)),[1,-2,1]) for i in range(k-2)]; return D
+def gtik(m,l,P): return np.linalg.inv(m[1]+l*P)@m[2]
+def ggcv(m,l,P): M=np.linalg.inv(m[1]+l*P); return m[0]*rss(m,M@m[2])/(m[0]-np.trace(m[1]@M))**2
+def gpick(m,P,L): return L[int(np.argmin([ggcv(m,l,P) for l in L]))]
+def hedge(n):
+    """six hedge instruments, four on one market factor; portfolio needs h1 and h4; as .reg.hedge"""
+    w=z(23,8*n).reshape(8,n); mk=w[0]
+    H=np.array([mk+.35*w[1],mk+.35*w[2],mk+.6*w[3],.7*mk+.7*w[4],w[5],.5*w[4]+.85*w[6]])
+    return H, .8*H[0]+.5*H[3]+.6*w[7]
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -95,4 +118,12 @@ if __name__=="__main__":
     print('floors',[round(rss(k,tik(k,0.)),2) for k in D])
     X,r=alpha(5300); tr=mom(X[:,:300],r[:300]); te=mom(X[:,300:],r[300:]); oos=lambda b: rss(te,b)/te[0]
     print('alpha ls',oos(tik(tr,0.)),'ridge',pick(tr,L),oos(tik(tr,pick(tr,L))),'lasso100',oos(enet(tr,100.,0.)),enet(tr,100.,0.),'truth',oos(np.array([.6,.3,0,0,0,.4,0])))
+    X,r=betas(1000); Dd=[mom(X[:,i:i+100],r[i:i+100]) for i in range(0,1000,100)]
+    cu=[Dd[0]]; ew=[Dd[0]]
+    for k in Dd[1:]: cu.append(madd(cu[-1],k)); ew.append(madd(decay(ew[-1],.7),k))
+    for d in (4,9): print('betas day',d+1,'cum ls',tik(cu[d],0.),'cum ridge',tik(cu[d],pick(cu[d],L)),pick(cu[d],L),'ewm ls',tik(ew[d],0.),'ewm ridge',tik(ew[d],pick(ew[d],L)),pick(ew[d],L))
+    A,yv,tau=curve(40); mc=mom(A,yv); P=secdiff(12).T@secdiff(12); Lg=2.0**np.arange(-10,5); lp=gpick(mc,P,Lg); tr=ns(KN)
+    print('curve pick',lp,'err ls',abs(gtik(mc,0.,P)-tr).max(),'smooth',abs(gtik(mc,lp,P)-tr).max(),'ridge',abs(tik(mc,lp)-tr).max())
+    H,pf=hedge(2260); th=mom(H[:,:260],pf[:260]); te=mom(H[:,260:],pf[260:]); b=enet(th,20.,0.)
+    print('hedge ls',rss(te,tik(th,0.))/te[0],abs(tik(th,0.)).sum(),'lasso20',rss(te,b)/te[0],b,abs(b).sum(),'truth',rss(te,np.array([.8,0,0,.5,0,0]))/te[0])
     json.dump(dict(G=m[1].tolist(),c=m[2].tolist(),s=m[3],R=[list(map(float,r)) for r in R]),open('res.json','w'))
