@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Function Regularization — Tikhonov and Ivanov in q/KDB+</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:light;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--rose:#a35d6a;
+:root{color-scheme:light;--teal:#18808a;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--rose:#a35d6a;
 --display:"EB Garamond",Baskerville,Georgia,serif;--sans:"Schibsted Grotesk",-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.58 var(--sans);padding:32px 16px}
 .sheet{max-width:1080px;margin:0 auto;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:48px 60px 44px;display:flex;flex-direction:column;gap:34px}
@@ -31,7 +31,7 @@ svg:not(mjx-container svg){display:block;width:100%;height:auto}svg text{font-fa
 .ctl input{width:100%;height:32px;margin:0}#sl{accent-color:var(--s0)}#sr{accent-color:var(--s1)}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}
 .num td:not(:first-child),.num th:not(:first-child){text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}
-.code{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:4px}.code pre{margin:0;padding:12px 64px 12px 14px;overflow-x:auto;font:12px/1.65 var(--mono)}.code .c{color:var(--muted)}
+.code{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:4px}.code pre{margin:0;padding:12px 64px 12px 14px;overflow-x:auto;font:12px/1.65 var(--mono)}.code .c{color:var(--muted);font-style:italic}.code .k{color:var(--s0);font-weight:600}.code .y{color:var(--s1)}.code .s{color:var(--ok)}.code .d{color:var(--sig)}.code .z{color:var(--teal)}.code .p{color:var(--muted)}
 .code button{position:absolute;top:6px;right:6px;font:500 12px var(--sans);background:var(--sheet);color:var(--accent);border:1px solid var(--line);border-radius:3px;padding:3px 8px;cursor:pointer}
 summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px 0}
 .lab{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px 36px;padding-top:18px;border-top:1px solid var(--line)}.lab>div:first-child{display:flex;flex-direction:column;gap:10px}
@@ -49,7 +49,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
 <header><div><div class="kicker">Ill-posed problems: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
-<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>draft one</div></header>
+<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>13 tests pass · KDB-X 5.0</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
 <nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
@@ -277,7 +277,7 @@ if __name__=="__main__":
 </section>
 
 <section id="labs"><h2>Labs</h2>
-<p class="warn"><b>Where these numbers come from.</b> Draft: the q has not yet been run. Every value was computed by <code>mirror.py</code>. The generator is fixed, so q should print the same digits. Start with <code>q reg.q</code>.</p>
+<p class="notice"><b>Where these numbers come from.</b> Checked in q: <code>q dump.q</code> passes all 13 tests on KDB-X 5.0, and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. The generator is fixed, so your machine should too. Start with <code>q reg.q</code>.</p>
 <div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
 <div class="code"><pre>q)t:.reg.sim 200
 q)m:.reg.mom[t`imb`micro;t`ret]
@@ -348,7 +348,12 @@ const y1=v=>280-(v-1.1)/.5*230,y2=v=>280-(Math.log10(v)-1)/3*230;
 ax(60,350,'size of the weights, ‖b‖',[1.1,1.2,1.3,1.4,1.5,1.6].map(v=>[v,y1(v)]));const g=(i,x0,w,y)=>R.map(r=>[x0+lx(r[0])*w,y(r[i])]);
 s+=P(g(1,60,350,y1),'muted',2,'stroke-dasharray="4 4"')+P(g(2,60,350,y1),'s0',2.5)+P(g(3,60,350,y1),'s1',2.5)+T(410,y1(1.2)-8,'Ivanov, ρ = 1.2','s1','end')+T(150,y1(1.385),'Tikhonov, λ = 20','s0')+T(64,y1(1.53),'least squares','muted');
 ax(560,350,'the λ that ρ = 1.2 implies',[10,100,1000,10000].map(v=>[v.toLocaleString('en'),y2(v)]));const q=g(4,560,350,y2);s+=P(q,'s1',2.5)+q.map(p=>dot(p[0],p[1],'s1',4)).join('')+L(560,y2(20),910,y2(20),'s0',2.5)+T(910,y2(20)-8,'Tikhonov, λ = 20','s0','end');$('f3').innerHTML=s}
-for(const p of document.querySelectorAll('.code pre')){const t=p.textContent;if(!('py'in p.dataset))p.innerHTML=p.innerHTML.replace(/(^|\s)(\/ .*)$/gm,'$1<span class="c">$2</span>');
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const QK='abs|acos|all|and|any|asc|asin|atan|avg|ceiling|cols|cos|count|cut|deltas|desc|distinct|each|enlist|exec|exit|exp|first|flip|floor|from|group|if|in|inv|key|last|like|log|lsq|max|min|mmu|mod|neg|not|null|or|over|peach|prd|raze|reverse|scan|select|show|sqrt|string|sum|sums|system|til|type|update|value|where|while|within|xexp';
+const QR=new RegExp('((?:^|(?<=\\s))\\/(?: .*)?$)|("(?:[^"\\\\]|\\\\.)*")|(^q\\))|(`[\\w.:]*)|((?<![\\w.])\\.[a-zA-Z][\\w.]*)|((?<![\\w.])-?\\d+(?:\\.\\d*)?(?:e-?\\d+)?[bhijefnptdzuvs]?(?![\\w]))|(\\b(?:'+QK+')\\b)','gm');
+const PR=/(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b(?:def|for|in|if|else|return|import|as|lambda|try|except|while|with|from|not|and|or|None|True|False)\b)|((?<![\w.])\d+(?:\.\d*)?(?:e-?\d+)?)/gm;
+const hl=(t,re,cls)=>{let o='',i=0;for(const m of t.matchAll(re)){o+=esc(t.slice(i,m.index));const g=m.findIndex((v,k)=>k&&v!==undefined);o+=`<span class="${cls[g-1]}">${esc(m[0])}</span>`;i=m.index+m[0].length}return o+esc(t.slice(i))};
+for(const p of document.querySelectorAll('.code pre')){const t=p.textContent;p.innerHTML='py'in p.dataset?hl(t,PR,['c','s','k','d']):hl(t,QR,['c','s','p','y','z','d','k']);
 const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t.replace(/^q\)/gm,'')).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)}).catch(()=>b.textContent='Select it');p.parentNode.append(b)}
 }
 window.MathJax={svg:{fontCache:'none'},options:{ignoreHtmlClass:'code'}};
