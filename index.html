@@ -48,8 +48,8 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 @media(max-width:640px){.kkt>div{grid-template-columns:1fr}.kkt .w{grid-column:1}}
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
-<header><div><div class="kicker">Ill-posed problems: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
-<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>24 tests pass · KDB-X 5.0</div></header>
+<header><div><div class="kicker">Ill-conditioned regressions: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
+<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>26 tests pass · KDB-X 5.0</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
 <nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
@@ -66,9 +66,9 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 </section>
 
 <section id="illposed"><h2>Ill-Posed, and Ill-Conditioned</h2>
-<p>Hadamard called a problem well-posed if a solution exists, is unique, and depends continuously on the data. Strictly, our example passes: two indicators, full rank, so least squares is a continuous map from \(y\) to \(b\). What it fails is the practical version of the third test. It is <i>ill-conditioned</i>: continuous, but with a large constant, so small changes in \(y\) make large changes in \(b\). Ill-conditioning is what ill-posedness looks like once a problem is made finite, and the cure is the same. With eigenvalues \(d_i\) of \(A^\top A\), and \(c_i\) the components of \(A^\top y\) along the eigenvectors, least squares is</p>
+<p>Hadamard called a problem well-posed if a solution exists, is unique, and depends continuously on the data. Strictly, our example passes: two indicators, full rank, so least squares is a continuous map from \(y\) to \(b\). What it fails is the practical version of the third test. It is <i>ill-conditioned</i>: continuous, but with a large constant, so small changes in \(y\) make large changes in \(b\). By analogy, ill-conditioning is what ill-posedness becomes once a problem is made finite, and the cure is the same. With eigenvalues \(d_i\) of \(A^\top A\), and \(c_i\) the components of \(A^\top y\) along the eigenvectors, least squares is</p>
 <div class="eq">\[ b=\sum_i \frac{c_i}{d_i}\,v_i .\]</div>
-<p>A small \(d_i\) divides noise by little. Here the two eigenvalues are in the ratio 117 to 1, and the noise along the weak direction, \(v_2\approx(1,-1)/\sqrt2\), is amplified that much more than along the strong one. That is enough to turn a true weight of 1 into −0.42. In infinite dimensions the \(d_i\) run all the way down to zero, no constant is large enough, and the problem is ill-posed in Hadamard's strict sense.</p>
+<p>In singular values, \(\sigma_i=\sqrt{d_i}\) and \(c_i/d_i=u_i^\top y/\sigma_i\): noise in \(y\) along the left singular vector \(u_i\) reaches the weights divided by \(\sigma_i\), along \(v_i\). Here the two eigenvalues are in the ratio 117 to 1, so noise along the weak direction is amplified \(\sqrt{117}\approx10.8\) times more than along the strong one, and it lands on the weights along \(v_2\approx(1,-1)/\sqrt2\). That is enough to turn a true weight of 1 into −0.42. For a compact operator between infinite-dimensional spaces, the singular values \(\sigma_i\) themselves run down to zero, no constant is large enough, and the problem is ill-posed in Hadamard's strict sense.</p>
 <h3 id="russians"><span class="n" style="display:inline-block;padding:2px 8px;border:1.5px solid #b3261e;border-radius:4px;color:var(--accent);background:rgba(179,38,30,.08);font-size:13px;vertical-align:3px">1943–66</span>The Russian Answer</h3>
 <p><b>Tikhonov, 1943,</b> proved that a continuous one-to-one map, restricted to a compact set, has a continuous inverse. Know in advance that the answer lies in a compact set, and the instability goes. <b>Ivanov, 1962,</b> made that a method: choose the compact set, and take the point of it that fits best. That point exists even when the noise has pushed the data outside anything the set can produce. <b>Tikhonov, 1963,</b> dropped the set for those who cannot name one: add a penalty, and let it vanish as the noise does. <b>Morozov, 1966,</b> took the third road: the smallest \(b\) whose error is within the noise, \(\min\|b\|\ \text{s.t.}\ \|Ab-y\|\le\delta\).</p>
 <p>So Ivanov's method rests on Tikhonov's theorem, and came a year before Tikhonov's own. In finite dimensions, ours, any closed ball is compact, so the budget \(\|b\|\le\rho\) qualifies. In infinite dimensions a ball is not compact in the norm, so the topology has to be named. Weak compactness, with a lower-semicontinuous misfit, can still give a quasi-solution that exists; to get the stability of Tikhonov's theorem, one usual route is a set of smooth functions, which is compact in a weaker norm.</p>
@@ -167,7 +167,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
   if[not ok;'"singular"]; Gi mmu m`c}
 
 / ======================= Tikhonov: you set the price, lambda =======================
-.reg.tik:{[m;l] inv[m[`G]+l*.reg.eye count m`c] mmu m`c}
+.reg.tik:{[m;l] $[l=0;.reg.ls m;inv[m[`G]+l*.reg.eye count m`c] mmu m`c]}   / lambda 0 goes through the singular check
 
 / ======================= Ivanov: you set the budget, rho =======================
 / one Newton step on 1/|b(lambda)| = 1/rho; from 0 it climbs and never overshoots
@@ -212,7 +212,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 .reg.z:{[s;n] u:.reg.u[s;2*n]; sqrt[-2*log n#u]*cos 2*acos[-1]*n _ u}
 .reg.sim:{[n] z:n cut .reg.z[42;3*n]; a:z 0; b:a+.2*z 1;   / true weights: 1 and 1
   ([] sym:n#`ABC; imb:a; micro:b; ret:a+b+3*z 2)}</pre></div></details>
-<details><summary>dump.q — twenty-four tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
+<details><summary>dump.q — twenty-six tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
 system"l reg.q";
 .t.F:0;
 .t.err:{[f;x;msg] r:@[f;x;{x}]; $[10h=type r;$[r like msg;0f;1f];1f]}   / 0 if f signals msg
@@ -247,6 +247,9 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["GCV from moments = GCV from the hat matrix";{A:(1 2 3 4 5f;2 1 0 1 3f); v:1 0 2 1 3f; l:.7; k:.reg.mom[A;v];
   H:flip[A] mmu inv[k[`G]+l*.reg.eye 2] mmu A; e:v-H mmu v; abs .reg.gcv[k;l]-5*(e mmu e)%{x*x}5-.reg.tr H};1e-12];
 .t.run["rank-deficient design is refused";{k:.reg.mom[(t`imb;2*t`imb);t`ret]; .t.err[.reg.iv[k];1f;"singular"]};0f];
+.t.run["tik at lambda 0 refuses a singular design";{k:.reg.mom[(t`imb;2*t`imb);t`ret]; .t.err[.reg.tik[k];0f;"singular"]};0f];
+.t.run["Morozov on tiny-scale data: floor is relative";{k:@[m;`G`c`s;*;1e-12]; r:.reg.mor[k;1e-12*1790f];
+  $[r[`lam]&gt;0;abs -1+.reg.rss[k;r`b]%1e-12*1790;1f]};1e-9];
 .t.run["zero response gives b = 0";{k:.reg.mom[t`imb`micro;200#0f]; max abs .reg.iv[k;1f][`b],.reg.mor[k;0f]`b};0f];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
@@ -260,7 +263,7 @@ def u(s,n):
 def z(s,n): v=u(s,2*n); return np.sqrt(-2*np.log(v[:n]))*np.cos(2*np.pi*v[n:])
 def sim(n): a,d,e=z(42,3*n).reshape(3,n); b=a+.2*d; return np.array([a,b]),a+b+3*e
 def mom(C,y): return len(y),C@C.T,C@y,y@y
-def tik(m,l): return np.linalg.inv(m[1]+l*np.eye(len(m[2])))@m[2]
+def tik(m,l): return ls(m) if l==0 else np.linalg.inv(m[1]+l*np.eye(len(m[2])))@m[2]
 def rss(m,b): return m[3]+b@m[1]@b-2*b@m[2]
 def step(m,r,l):
     P=np.linalg.inv(m[1]+l*np.eye(len(m[2]))); b=P@m[2]; t=np.sqrt(b@b)
@@ -352,7 +355,7 @@ print('all passed' if ok else 'FAILED'); raise SystemExit(0 if ok else 1)</pre><
 </section>
 
 <section id="labs"><h2>Labs</h2>
-<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 24 tests of <code>q dump.q</code> pass on KDB-X 5.0, including the edge cases (infeasible and zero budgets, scaling, singular designs), and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
+<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 26 tests of <code>q dump.q</code> pass on KDB-X 5.0, including the edge cases (infeasible and zero budgets, scaling, singular designs), and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
 <div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
 <div class="code"><pre>q)t:.reg.sim 200
 q)m:.reg.mom[t`imb`micro;t`ret]

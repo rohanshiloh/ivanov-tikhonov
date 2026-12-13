@@ -14,7 +14,7 @@
   if[not ok;'"singular"]; Gi mmu m`c}
 
 / ======================= Tikhonov: you set the price, lambda =======================
-.reg.tik:{[m;l] inv[m[`G]+l*.reg.eye count m`c] mmu m`c}
+.reg.tik:{[m;l] $[l=0;.reg.ls m;inv[m[`G]+l*.reg.eye count m`c] mmu m`c]}   / lambda 0 goes through the singular check
 
 / ======================= Ivanov: you set the budget, rho =======================
 / one Newton step on 1/|b(lambda)| = 1/rho; from 0 it climbs and never overshoots

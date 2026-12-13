@@ -7,7 +7,7 @@ def u(s,n):
 def z(s,n): v=u(s,2*n); return np.sqrt(-2*np.log(v[:n]))*np.cos(2*np.pi*v[n:])
 def sim(n): a,d,e=z(42,3*n).reshape(3,n); b=a+.2*d; return np.array([a,b]),a+b+3*e
 def mom(C,y): return len(y),C@C.T,C@y,y@y
-def tik(m,l): return np.linalg.inv(m[1]+l*np.eye(len(m[2])))@m[2]
+def tik(m,l): return ls(m) if l==0 else np.linalg.inv(m[1]+l*np.eye(len(m[2])))@m[2]
 def rss(m,b): return m[3]+b@m[1]@b-2*b@m[2]
 def step(m,r,l):
     P=np.linalg.inv(m[1]+l*np.eye(len(m[2]))); b=P@m[2]; t=np.sqrt(b@b)
