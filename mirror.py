@@ -12,17 +12,34 @@ def rss(m,b): return m[3]+b@m[1]@b-2*b@m[2]
 def step(m,r,l):
     P=np.linalg.inv(m[1]+l*np.eye(len(m[2]))); b=P@m[2]; t=np.sqrt(b@b)
     return l+(b@b)/(b@P@b)*(t-r)/r
-def iv(m,r):
-    b=tik(m,0.)
-    if r>=np.sqrt(b@b): return b,0.
+def ls(m):
+    try: Gi=np.linalg.inv(m[1])
+    except np.linalg.LinAlgError: raise ValueError('singular')
+    if not np.isfinite(Gi).all() or abs(m[1]@Gi-np.eye(len(Gi))).max()>=1e-8: raise ValueError('singular')
+    return Gi@m[2]
+def newton(m,r):
     l=0.
-    for _ in range(20): l=step(m,r,l)
-    return tik(m,l),l
+    for _ in range(100):
+        n=step(m,r,l)
+        if abs(n-l)<=1e-14*max(1,n): return n
+        l=n
+    return l
+def iv(m,r):
+    if r<0: raise ValueError('negative budget')
+    b=ls(m)
+    if r>=np.sqrt(b@b): return b,0.
+    if r==0: return 0*b,np.inf
+    l=newton(m,r); return tik(m,l),l
 def mor(m,d2):
-    b=tik(m,0.)
-    if d2<=rss(m,b): return b,0.
+    if d2<0: raise ValueError('negative noise')
+    b=ls(m); f=rss(m,b)
+    if d2<f*(1-1e-12): raise ValueError('infeasible: delta^2 below the least-squares floor')
+    if d2<=f*(1+1e-12): return b,0.
     if d2>=m[3]: return 0*b,np.inf
-    lo,hi=-20.,20.
+    g=lambda k: d2>rss(m,tik(m,np.exp(k)))
+    c=np.log(np.trace(m[1])/len(b)); hi=lo=c
+    while hi<700 and g(hi): hi+=2
+    while lo>-700 and not g(lo): lo-=2
     for _ in range(100):
         k=(lo+hi)/2
         if d2>rss(m,tik(m,np.exp(k))): lo=k
@@ -42,7 +59,9 @@ if __name__=="__main__":
     print('newton',[f'{v:.10g}' for v in tr],[f'{nm(tik(m,v)):.10g}' for v in tr])
     b,l=iv(m,1.4); print('iv',b,l,rss(m,b),'round trip',abs(tik(m,l)-b).max(),'direct lagr',m[1]@b-m[2]+l*b)
     print('slack',iv(m,10.))
-    for d2 in (1800.,1782.,1700.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
+    for d2 in (1800.,1782.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
+    try: mor(m,1700.)
+    except ValueError as e: print('mor 1700:',e)
     L=2.0**np.arange(-4,11); print('gcv',[f'{l:g}:{gcv(m,l):.4f}' for l in L],'pick',pick(m,L),tik(m,pick(m,L)))
     y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
     m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))

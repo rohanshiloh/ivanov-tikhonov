@@ -1,7 +1,9 @@
 / dump.q - the tests. Run: q dump.q
 system"l reg.q";
 .t.F:0;
-.t.run:{[name;f;tol] r:@[{(1b;x[])};f;{(0b;x)}]; e:$[r 0;"f"$r 1;0w]; p:(e<=tol)&not null e;
+.t.err:{[f;x;msg] r:@[f;x;{x}]; $[10h=type r;$[r like msg;0f;1f];1f]}   / 0 if f signals msg
+.t.md:{[a;b] max abs raze(raze a[`G]-b`G;a[`c]-b`c;a[`s]-b`s;"f"$a[`n]-b`n)}
+.t.run:{[name;f;tol] r:@[{(1b;x[])};f;{(0b;x)}]; e:$[r 0;@[{$[0>type x;"f"$x;0w]};r 1;{0w}];0w]; p:(e<=tol)&not null e;
   .t.F+:not p; -1 (46$name),$[p;"PASS  ";"FAIL  "],$[r 0;string e;"'",r 1];}
 t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["lambda 0 is lsq";{max abs .reg.tik[m;0f]-first enlist[t`ret]lsq t`imb`micro};1e-9];
@@ -17,7 +19,21 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["subscriber, per sym";{.reg.upd each 50 cut t; max abs .reg.iv[.reg.M`ABC;1.4][`b]-b};1e-9];
 .t.run["Morozov meets the noise";{abs 1800-.reg.rss[m;.reg.mor[m;1800f]`b]};1e-6];
 .t.run["Morozov lambda for delta^2 1800";{abs 61.84683609-.reg.mor[m;1800f]`lam};1e-5];
-.t.run["Morozov at the floor gives lambda 0";{.reg.mor[m;1700f]`lam};0f];
+.t.run["Morozov at the exact floor: lsq, lambda 0";{f:.reg.rss[m;.reg.tik[m;0f]]; r:.reg.mor[m;f];
+  max abs(r[`b]-.reg.tik[m;0f]),r`lam};0f];
+.t.run["Morozov below the floor is refused";{.t.err[.reg.mor[m];1700f;"infeasible*"]};0f];
+.t.run["Morozov at delta^2 = y'y gives b = 0";{r:.reg.mor[m;m`s]; $[0w=r`lam;max abs r`b;1f]};0f];
+.t.run["Morozov on rescaled data: lambda scales too";{k:@[m;`G`c`s;*;1e12]; abs -1+.reg.mor[k;1e12*1800f][`lam]%1e12*.reg.mor[m;1800f]`lam};1e-9];
+.t.run["Ivanov zero budget gives b = 0";{r:.reg.iv[m;0f]; $[0w=r`lam;max abs r`b;1f]};0f];
+.t.run["negative budget is refused";{.t.err[.reg.iv[m];-1f;"negative*"]};0f];
+.t.run["negative delta^2 is refused";{.t.err[.reg.mor[m];-1f;"negative*"]};0f];
+.t.run["round trips: budget -> price -> budget";{max{r:.reg.iv[m;x]; abs[x-.reg.nrm r`b]|max abs .reg.tik[m;r`lam]-r`b}each .2 .6 1 1.4 1.8 2.1};1e-9];
+.t.run["uneven partitions, any grouping or order";{p:{.reg.mom[x`imb`micro;x`ret]}each 0 7 50 51 133 cut t;
+  max .t.md[m]each((+/)reverse p;(p[0]+p 3)+p[1]+p[2]+p 4)};1e-9];
+.t.run["GCV from moments = GCV from the hat matrix";{A:(1 2 3 4 5f;2 1 0 1 3f); v:1 0 2 1 3f; l:.7; k:.reg.mom[A;v];
+  H:flip[A] mmu inv[k[`G]+l*.reg.eye 2] mmu A; e:v-H mmu v; abs .reg.gcv[k;l]-5*(e mmu e)%{x*x}5-.reg.tr H};1e-12];
+.t.run["rank-deficient design is refused";{k:.reg.mom[(t`imb;2*t`imb);t`ret]; .t.err[.reg.iv[k];1f;"singular"]};0f];
+.t.run["zero response gives b = 0";{k:.reg.mom[t`imb`micro;200#0f]; max abs .reg.iv[k;1f][`b],.reg.mor[k;0f]`b};0f];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F

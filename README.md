@@ -8,7 +8,7 @@ One ill-posed regression, two dials. Tikhonov sets a *price* on the size of the 
 |---|---|
 | `index.html` | The paper |
 | `reg.q` | Moments, Tikhonov, Ivanov (Newton on the reciprocal), a per-sym subscriber |
-| `dump.q` | Thirteen tests: `q dump.q` |
+| `dump.q` | Twenty-four tests: `q dump.q` |
 | `mirror.py` | `reg.q` in NumPy; every number in the paper comes from it |
 | `libcheck.py` | Tikhonov against scikit-learn's `Ridge`, Ivanov and Morozov against `cvxpy`: `pip install scikit-learn cvxpy` |
 

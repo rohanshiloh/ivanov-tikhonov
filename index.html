@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Function Regularization — Tikhonov and Ivanov in q/KDB+</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:light;--teal:#18808a;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--rose:#a35d6a;
+:root{color-scheme:light;--teal:#18808a;--bad:#b3261e;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--rose:#a35d6a;
 --display:"EB Garamond",Baskerville,Georgia,serif;--sans:"Schibsted Grotesk",-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--bad:#f2867c;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--teal:#5cc4cc;--bad:#f2867c;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--rose:#d08b98}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.58 var(--sans);padding:32px 16px}
 .sheet{max-width:1080px;margin:0 auto;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:48px 60px 44px;display:flex;flex-direction:column;gap:34px}
@@ -49,12 +49,13 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
 <header><div><div class="kicker">Ill-posed problems: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
-<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>13 tests pass · KDB-X 5.0</div></header>
+<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>24 tests pass · KDB-X 5.0</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
 <nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
 <section id="optimization"><h2>The Optimization</h2>
 <p class="lead">\(A\) holds the indicators, one per column; \(y\) is what they should predict; \(b\) is the weights.</p>
+<p>The example is simulated, 200 rows from <code>.reg.sim</code>. <code>imb</code> stands in for order-book imbalance and <code>micro</code> for the microprice's distance from the mid; both are drawn with mean zero and unit scale, and correlated at 0.98. <code>ret</code>, the next return, is <code>imb + micro</code> plus noise with σ = 3, in the same arbitrary units. Everything is centred, so there is no intercept. With real data, centre and scale the indicators first: a penalty on size needs size to mean the same thing in every column.</p>
 <div class="duo"><div><h4>Tikhonov: set the price <span class="g">λ</span></h4><div class="eq">\[\min_b\ \|Ab-y\|^2+\lambda\|b\|^2\]</div><p>Unconstrained. Every unit of squared size costs \(\lambda\) units of squared error. Statisticians call it ridge.</p></div>
 <div><h4>Ivanov: set the budget <span class="g">ρ</span></h4><div class="eq">\[\min_b\ \|Ab-y\|^2\quad\text{s.t.}\quad\|b\|\le\rho\]</div><p>Constrained. Fit as well as you can, using no more than \(\rho\) of size. He called the answer a quasi-solution.</p></div></div>
 <figure><div class="opt"><svg id="f1" viewBox="0 0 600 540" role="img" aria-label="Error ellipses around the least squares point, the budget circle around zero, and the point where they touch"></svg>
@@ -64,13 +65,13 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <figcaption><b>Fig. 1 — Move either dial; the other follows.</b> Each ellipse is a set of weights with equal error; its centre is least squares, (−0.42, 2.08). The disc is Ivanov's budget. The answer is where the smallest ellipse that reaches the disc touches it. The orange curve is every answer, for every λ. The true weights are (1, 1). Data: 200 rows from <code>.reg.sim</code>, two indicators correlated at 0.98.</figcaption></figure>
 </section>
 
-<section id="illposed"><h2>Ill-Posed</h2>
-<p>Hadamard called a problem well-posed if a solution exists, is unique, and moves only a little when the data moves a little. Nearly collinear indicators fail the third test. With eigenvalues \(d_i\) of \(A^\top A\), and \(c_i\) the components of \(A^\top y\) along the eigenvectors, least squares is</p>
+<section id="illposed"><h2>Ill-Posed, and Ill-Conditioned</h2>
+<p>Hadamard called a problem well-posed if a solution exists, is unique, and depends continuously on the data. Strictly, our example passes: two indicators, full rank, so least squares is a continuous map from \(y\) to \(b\). What it fails is the practical version of the third test. It is <i>ill-conditioned</i>: continuous, but with a large constant, so small changes in \(y\) make large changes in \(b\). Ill-conditioning is what ill-posedness looks like once a problem is made finite, and the cure is the same. With eigenvalues \(d_i\) of \(A^\top A\), and \(c_i\) the components of \(A^\top y\) along the eigenvectors, least squares is</p>
 <div class="eq">\[ b=\sum_i \frac{c_i}{d_i}\,v_i .\]</div>
-<p>A tiny \(d_i\) divides noise by almost nothing. Here the two eigenvalues are in the ratio 117 to 1, and that is enough to turn a true weight of 1 into −0.42.</p>
+<p>A small \(d_i\) divides noise by little. Here the two eigenvalues are in the ratio 117 to 1, and the noise along the weak direction, \(v_2\approx(1,-1)/\sqrt2\), is amplified that much more than along the strong one. That is enough to turn a true weight of 1 into −0.42. In infinite dimensions the \(d_i\) run all the way down to zero, no constant is large enough, and the problem is ill-posed in Hadamard's strict sense.</p>
 <h3 id="russians"><span class="n" style="display:inline-block;padding:2px 8px;border:1.5px solid #b3261e;border-radius:4px;color:var(--accent);background:rgba(179,38,30,.08);font-size:13px;vertical-align:3px">1943–66</span>The Russian Answer</h3>
 <p><b>Tikhonov, 1943,</b> proved that a continuous one-to-one map, restricted to a compact set, has a continuous inverse. Know in advance that the answer lies in a compact set, and the instability goes. <b>Ivanov, 1962,</b> made that a method: choose the compact set, and take the point of it that fits best. That point exists even when the noise has pushed the data outside anything the set can produce. <b>Tikhonov, 1963,</b> dropped the set for those who cannot name one: add a penalty, and let it vanish as the noise does. <b>Morozov, 1966,</b> took the third road: the smallest \(b\) whose error is within the noise, \(\min\|b\|\ \text{s.t.}\ \|Ab-y\|\le\delta\).</p>
-<p>So Ivanov's method rests on Tikhonov's theorem, and came a year before Tikhonov's own. In finite dimensions, ours, any closed ball is compact, so the budget \(\|b\|\le\rho\) qualifies. For functions a ball is not compact, and the set needs smoothness as well as size.</p>
+<p>So Ivanov's method rests on Tikhonov's theorem, and came a year before Tikhonov's own. In finite dimensions, ours, any closed ball is compact, so the budget \(\|b\|\le\rho\) qualifies. In infinite dimensions a ball is not compact in the norm, so the topology has to be named. Weak compactness, with a lower-semicontinuous misfit, can still give a quasi-solution that exists; to get the stability of Tikhonov's theorem, one usual route is a set of smooth functions, which is compact in a weaker norm.</p>
 </section>
 
 <section id="bridge"><h2>The Bridge</h2>
@@ -88,12 +89,13 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <p>Every term falls as \(\lambda\) rises. So, provided \(A^\top y\neq0\), each budget below the least-squares size has exactly one price, and each price one budget. At or above that size, the constraint does nothing and \(\lambda=0\).</p>
 <h3><span class="n">3</span><span class="g">λ</span> Is a Shadow Price</h3>
 <div class="eq">\[ \frac{d}{d(\rho^2)}\,\min_{\|b\|\le\rho}\|Ab-y\|^2=-\lambda \]</div>
-<p>At \(\rho=1.4\), \(\lambda=4.98\): one more hundredth of squared budget buys about 0.05 less squared error. A portfolio has the same pair. Risk aversion is Tikhonov's dial; a risk limit is Ivanov's; the multiplier on the limit is the implied risk aversion.</p>
+<p>The derivative is with respect to \(\rho^2\); with respect to \(\rho\) itself it is \(-2\lambda\rho\). At \(\rho=1.4\), \(\lambda=4.98\): one more hundredth of squared budget buys about 0.05 less squared error. A portfolio has the same pair. Risk aversion is Tikhonov's dial; a risk limit is Ivanov's; the multiplier on the limit is the implied risk aversion.</p>
+<figure><svg id="f4" viewBox="0 0 960 340" role="img" aria-label="Squared error against the size of the weights, with tangents whose slopes are minus two lambda rho"></svg><figcaption><b>Fig. 4 — The trade-off, and its prices.</b> Every Ivanov answer, as squared error against \(\|b\|\). The curve runs from \(b=0\) (λ = ∞) to least squares (λ = 0). Each tangent's slope is \(-2\lambda\rho\): steep where the budget is tight, nearly flat by \(\rho=1.4\), where more budget buys little.</figcaption></figure>
 <h3><span class="n">4</span>Lagrange and KKT, in General</h3>
 <p>The bridge is one case of a general rule. Take any problem: minimise \(f(x)\) subject to inequality constraints \(g_i(x)\le0\) and equality constraints \(h_j(x)=0\). Lagrange's idea is to stop treating the constraints as walls and charge for them instead — one multiplier, one price, per constraint:</p>
 <div class="eqcard"><span class="lbl">The Lagrangian</span>
 \[ \mathcal{L}(x,\mu,\nu)\;=\;f(x)\;+\;\sum_{i}\mu_i\,g_i(x)\;+\;\sum_{j}\nu_j\,h_j(x) \]</div>
-<p>Lagrange (1788) handled equalities only. The <b>Karush–Kuhn–Tucker (KKT) conditions</b> — William Karush (1939), then Harold Kuhn and Albert Tucker (1951) — extend his method to inequalities. At a solution \(x^\star\) with multipliers \(\mu^\star,\nu^\star\), all four hold:</p>
+<p>Lagrange (1788) handled equalities only. The <b>Karush–Kuhn–Tucker (KKT) conditions</b> — William Karush (1939), then Harold Kuhn and Albert Tucker (1951) — extend his method to inequalities. If the constraints satisfy a <i>constraint qualification</i> (for convex problems, Slater's condition below is enough), then at a solution \(x^\star\) there are multipliers \(\mu^\star,\nu^\star\) for which all four hold:</p>
 <div class="kkt">
 <div style="--c:var(--s0)"><span class="k"><b>1</b>Stationarity</span><span>\(\displaystyle \nabla f(x^\star)+\sum_i\mu_i^\star\,\nabla g_i(x^\star)+\sum_j\nu_j^\star\,\nabla h_j(x^\star)=0\)</span><span class="w">No direction improves \(f\) without paying for a constraint. Here: \((A^\top A+\lambda I)\,b=A^\top y\).</span></div>
 <div style="--c:var(--ok)"><span class="k"><b>2</b>Primal feasibility</span><span>\(\displaystyle g_i(x^\star)\le0,\qquad h_j(x^\star)=0\)</span><span class="w">The answer obeys the rules. Here: \(\|b\|\le\rho\).</span></div>
@@ -107,10 +109,10 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <div class="eqcard"><span class="lbl">SVR primal</span>
 \[ \min_{w,\,b,\,\psi,\,\phi}\;\;\tfrac12\|w\|^2+\zeta\sum_i(\psi_i+\phi_i)\quad\text{s.t.}\quad
 \begin{cases} y_i-\langle w,x_i\rangle-b\;\le\;\varepsilon+\psi_i\\[2pt] \langle w,x_i\rangle+b-y_i\;\le\;\varepsilon+\phi_i\\[2pt] \psi_i,\ \phi_i\;\ge\;0 \end{cases} \]</div>
-<p>This is Tikhonov in another coat. \(\tfrac12\|w\|^2\) is the zeroth-order stabiliser, and \(\zeta\) is a price on misfit: divide by \(\zeta\) and the objective is misfit \(+\,\tfrac{1}{2\zeta}\|w\|^2\), so \(\lambda=1/(2\zeta)\). Attach multipliers \(\alpha_i,\beta_i\) to the two tube constraints and stationarity gives</p>
+<p>This is Tikhonov's template with a different misfit. \(\tfrac12\|w\|^2\) is the zeroth-order stabiliser, and \(\zeta\) is a price on misfit: divide by \(\zeta\) and the objective is misfit \(+\,\tfrac{1}{2\zeta}\|w\|^2\), so \(\lambda=1/(2\zeta)\). But the misfit is Vapnik's \(\varepsilon\)-insensitive loss, not squared error, so SVR is regularised risk minimisation, not the same problem as ours. Attach multipliers \(\alpha_i,\beta_i\) to the two tube constraints and stationarity gives</p>
 <div class="eqcard" style="border-left-color:var(--ok);background:linear-gradient(120deg,color-mix(in srgb,var(--ok) 10%,transparent),transparent 75%)"><span class="lbl" style="color:var(--ok)">Stationarity, and the support vectors</span>
 \[ w=\sum_i(\alpha_i-\beta_i)\,x_i,\qquad \sum_i(\alpha_i-\beta_i)=0,\qquad 0\le\alpha_i,\beta_i\le\zeta. \]</div>
-<p>Complementary slackness then makes \(\alpha_i=\beta_i=0\) for every point strictly inside the tube. Only the points on or outside it — the support vectors — carry weight. It is the same statement that sets \(\lambda=0\) when Ivanov's budget is slack: a constraint that does not bind has no price.</p>
+<p>Complementary slackness then makes \(\alpha_i=\beta_i=0\) for every point strictly inside the tube. Only the points on or outside it — the support vectors — can carry weight. It is the same statement that sets \(\lambda=0\) when Ivanov's budget is slack: a constraint that does not bind has no price.</p>
 <p class="warn"><b>Where the bridge breaks.</b> The exact match needs convexity. With a non-convex penalty or a non-linear model, an Ivanov answer need not be the Tikhonov answer for <i>any</i> λ (Lorenz &amp; Worliczek).</p>
 </section>
 
@@ -124,7 +126,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 
 <section id="stream"><h2>On a Stream</h2>
 <p class="lead">Both solvers need only \(A^\top A\), \(A^\top y\), \(y^\top y\) and the row count. Those add, so batches, shards and HDB dates merge with <code>+</code>.</p>
-<p>But they also <i>grow</i>. After \(n\) rows \(A^\top A\) is about \(n\) times a fixed matrix, while \(\lambda I\) stays put. A fixed price is worth less with every fill: by the close it regularizes almost nothing. A fixed budget holds, because its λ rises with \(n\) to keep it so.</p>
+<p>But they also <i>grow</i>. After \(n\) rows \(A^\top A\) is about \(n\) times a fixed matrix, while \(\lambda I\) stays put. A fixed price is worth less with every fill: by the close it regularizes almost nothing. A fixed budget holds, because its λ rises with \(n\) to keep it so. That assumes two things: the data keep the same distribution, and the budget stays active. Here \(\rho=1.2\) is below the true size, √2, so it always binds. A budget above √2 would, given enough rows, stop binding, and its λ would fall back to zero.</p>
 <figure><svg id="f3" viewBox="0 0 960 340" role="img" aria-label="Size of weights and implied lambda against rows"></svg><figcaption><b>Fig. 3 — Same data, two dials.</b> Left: the size of the weights. With λ = 20, it drifts up to least squares; with ρ = 1.2 it does not move. Right: the λ that ρ = 1.2 implies, from 79 at 200 rows to 7,655 at 20,000 — roughly 0.4 per row.</figcaption></figure>
 <div class="scroll"><table><thead><tr><th>You want…</th><th>Dial</th><th>Because</th></tr></thead><tbody>
 <tr><td>a prior that the data should outvote</td><td>Tikhonov, fixed λ</td><td>Fading is right: evidence accumulates</td></tr>
@@ -139,12 +141,13 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <p>If you know how noisy \(y\) is, do not fit better than that. Morozov's discrepancy principle takes the smallest \(b\) whose squared error equals a noise budget \(\delta^2\). The answer is a Tikhonov point, so the work is a search for \(\lambda\): squared error rises with \(\lambda\), and <code>.reg.mor</code> bisects \(\log\lambda\) until</p>
 <div class="eq">\[ \|A\,b(\lambda)-y\|^2=\delta^2,\qquad \delta^2\approx n\sigma^2 .\]</div>
 <p class="notice"><b>Who he was.</b> Vladimir Alekseevich Morozov worked at Moscow State University's Research Computing Center, in the circle around Tikhonov. His 1966 note gave the principle. In 1971 he proved it optimal: for computing the values of an unbounded operator from noisy data, no rule for choosing the parameter does better in the worst case. He became a Doctor of Physical and Mathematical Sciences in 1978. Ivanov gave us the budget and Tikhonov the price; Morozov gave us the noise.</p>
-<p>Here \(\sigma=3\) and \(n=200\), so \(\delta^2=1800\). Morozov sets \(\lambda=61.85\) and \(b=(0.657,\,0.816)\). It is touchy. Least squares already reaches 1780, so 1800 sits just above the floor. Use \((n-p)\,\sigma^2=1782\) instead and \(\lambda\) falls to 2.37. A noise level known to one percent moves the price by a factor of 26.</p>
+<p>Here \(\sigma=3\) and \(n=200\), so \(\delta^2=1800\). Morozov sets \(\lambda=61.85\) and \(b=(0.657,\,0.816)\). It is touchy. Least squares already reaches 1780, so 1800 sits just above the floor. Use \((n-p)\,\sigma^2=1782\) instead and \(\lambda\) falls to 2.37. Those two targets differ by one percent in \(\delta^2\), half a percent in \(\sigma\), and the price moves by a factor of 26. Below the floor, at \(\delta^2=1700\), there is no answer at all: no \(b\) fits that well, and <code>.reg.mor</code> refuses rather than return least squares.</p>
 <h3><span class="n">2</span>GCV: Let the Data Decide</h3>
 <p>With no noise level, leave out one row at a time and ask how well the rest predict it. Generalised cross-validation (Golub, Heath &amp; Wahba, 1979) does that in closed form. The hat matrix \(H=A(A^\top A+\lambda I)^{-1}A^\top\) has the same trace as \(G(G+\lambda I)^{-1}\), so it too needs only \(G\):</p>
 <div class="eq">\[ \mathrm{GCV}(\lambda)=\frac{n\,\|A\,b(\lambda)-y\|^2}{\big(n-\operatorname{tr}H\big)^2} .\]</div>
 <p>On powers of two from \(2^{-4}\) to \(2^{10}\), <code>.reg.pick</code> chooses \(\lambda=8\) and \(b=(0.410,\,1.230)\); the smooth minimum is at 9.86. Both methods live on the moments, so both run per sym on the tickerplant with nothing more kept.</p>
 <p class="warn"><b>Neither is free.</b> Morozov needs \(\sigma\), and is sharp near the floor. GCV needs nothing, but its curve is flat, 9.047 to 9.082 for every \(\lambda\) from 0 to 16, so its minimum is a soft one.</p>
+<figure><svg id="f5" viewBox="0 0 960 340" role="img" aria-label="Squared error against lambda with the floor and three noise targets; GCV against lambda with its flat minimum"></svg><figcaption><b>Fig. 5 — Choosing the dial.</b> Left: squared error rises with λ from the least-squares floor, 1780.25. A Morozov target picks the λ where the curve crosses it; a target below the floor is never crossed. Right: GCV over the same λ. The dots are <code>.reg.pick</code>'s powers of two; it takes 8, beside the smooth minimum at 9.86, and the curve is nearly flat around both.</figcaption></figure>
 </section>
 
 <section id="source"><h2>The Source</h2>
@@ -154,33 +157,45 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 
 / ======================= moments: all that is kept of the data =======================
 .reg.eye:{(2#x)#1f,x#0f}
+.reg.tr:{sum x@'til count x}
 .reg.nrm:{sqrt x mmu x}
 .reg.mom:{[C;y] `n`G`c`s!(count y;C mmu flip C;C mmu y;y mmu y)}   / G=A'A  c=A'y  s=y'y
 .reg.rss:{[m;b] m[`s]+(b mmu m[`G] mmu b)-2*b mmu m`c}
+.reg.ls:{[m] G:m`G; Gi:@[inv;G;{()}];                       / least squares, or 'singular:
+  ok:$[count[Gi]&lt;&gt;count G;0b;any(null r)|0w=abs r:raze Gi;0b;    / an inverse that does not give
+    1e-8&gt;max abs raze(G mmu Gi)-.reg.eye count G];              / back I to 1e-8 is refused
+  if[not ok;'"singular"]; Gi mmu m`c}
 
 / ======================= Tikhonov: you set the price, lambda =======================
 .reg.tik:{[m;l] inv[m[`G]+l*.reg.eye count m`c] mmu m`c}
 
 / ======================= Ivanov: you set the budget, rho =======================
-/ one Newton step on 1/|b(lambda)| = 1/rho
+/ one Newton step on 1/|b(lambda)| = 1/rho; from 0 it climbs and never overshoots
 .reg.step:{[m;r;l] P:inv m[`G]+l*.reg.eye count m`c; b:P mmu m`c;
   l+((b mmu b)%b mmu P mmu b)*(.reg.nrm[b]-r)%r}
-.reg.iv:{[m;r] b:.reg.tik[m;0f];
-  if[any null b;'"singular"];                              / 0n sorts below everything: catch it here
+.reg.newton:{[m;r] first{[m;r;s] l:.reg.step[m;r;s 0]; (l;1+s 1;abs[l-s 0]&gt;1e-14*1|l)}[m;r]/[{x[2]&amp;100&gt;x 1};(0f;0;1b)]}
+.reg.iv:{[m;r] if[r&lt;0;'"negative budget"];
+  b:.reg.ls m;
   if[r&gt;=.reg.nrm b; :`b`lam!(b;0f)];                       / budget not spent: plain least squares
-  l:.reg.step[m;r]/[20;0f];
+  if[r=0; :`b`lam!((count b)#0f;0w)];                      / no budget: b=0, at an infinite price
+  l:.reg.newton[m;r];
   `b`lam!(.reg.tik[m;l];l)}
 
 / ======================= Morozov: you set the noise, delta^2 =======================
 / the smallest b whose squared error is delta^2; a Tikhonov point, so bisect on log lambda
-.reg.mor:{[m;d2] b:.reg.tik[m;0f];
-  if[d2&lt;=.reg.rss[m;b]; :`b`lam!(b;0f)];                    / noise below the floor: least squares
-  if[d2&gt;=m`s; :`b`lam!((count b)#0f;0w)];                    / b=0 already fits within the noise
-  k:{[m;d2;x] h:avg x; $[d2&gt;.reg.rss[m;.reg.tik[m;exp h]];(h;x 1);(x 0;h)]}[m;d2]/[100;-20 20f];
+.reg.mor:{[m;d2] if[d2&lt;0;'"negative noise"];
+  b:.reg.ls m; f:.reg.rss[m;b];                                / f: the least-squares floor
+  if[d2&lt;f*1-1e-12;'"infeasible: delta^2 below the least-squares floor"];
+  if[d2&lt;=f*1+1e-12; :`b`lam!(b;0f)];                           / at the floor: least squares
+  if[d2&gt;=m`s; :`b`lam!((count b)#0f;0w)];                      / b=0 already fits within the noise
+  g:{[m;d2;k] d2&gt;.reg.rss[m;.reg.tik[m;exp k]]}[m;d2];         / 1b: lambda still too small
+  c:log .reg.tr[m`G]%count b;                                  / start at the scale of G
+  hi:{x+2}/[{[g;k](k&lt;700)&amp;g k}[g];c];                          / bracket outward, 2 at a time
+  lo:{x-2}/[{[g;k](k&gt;-700)&amp;not g k}[g];c];
+  k:{[g;x] h:avg x; $[g h;(h;x 1);(x 0;h)]}[g]/[100;(lo;hi)];
   l:exp avg k; `b`lam!(.reg.tik[m;l];l)}
 
 / ======================= GCV: the data sets lambda =======================
-.reg.tr:{sum x@'til count x}
 .reg.gcv:{[m;l] P:inv m[`G]+l*.reg.eye count m`c;
   m[`n]*.reg.rss[m;P mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu P}
 .reg.pick:{[m;L] L first iasc .reg.gcv[m]each L}
@@ -197,10 +212,12 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 .reg.z:{[s;n] u:.reg.u[s;2*n]; sqrt[-2*log n#u]*cos 2*acos[-1]*n _ u}
 .reg.sim:{[n] z:n cut .reg.z[42;3*n]; a:z 0; b:a+.2*z 1;   / true weights: 1 and 1
   ([] sym:n#`ABC; imb:a; micro:b; ret:a+b+3*z 2)}</pre></div></details>
-<details><summary>dump.q — thirteen tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
+<details><summary>dump.q — twenty-four tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
 system"l reg.q";
 .t.F:0;
-.t.run:{[name;f;tol] r:@[{(1b;x[])};f;{(0b;x)}]; e:$[r 0;"f"$r 1;0w]; p:(e&lt;=tol)&amp;not null e;
+.t.err:{[f;x;msg] r:@[f;x;{x}]; $[10h=type r;$[r like msg;0f;1f];1f]}   / 0 if f signals msg
+.t.md:{[a;b] max abs raze(raze a[`G]-b`G;a[`c]-b`c;a[`s]-b`s;"f"$a[`n]-b`n)}
+.t.run:{[name;f;tol] r:@[{(1b;x[])};f;{(0b;x)}]; e:$[r 0;@[{$[0&gt;type x;"f"$x;0w]};r 1;{0w}];0w]; p:(e&lt;=tol)&amp;not null e;
   .t.F+:not p; -1 (46$name),$[p;"PASS  ";"FAIL  "],$[r 0;string e;"'",r 1];}
 t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["lambda 0 is lsq";{max abs .reg.tik[m;0f]-first enlist[t`ret]lsq t`imb`micro};1e-9];
@@ -216,7 +233,21 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["subscriber, per sym";{.reg.upd each 50 cut t; max abs .reg.iv[.reg.M`ABC;1.4][`b]-b};1e-9];
 .t.run["Morozov meets the noise";{abs 1800-.reg.rss[m;.reg.mor[m;1800f]`b]};1e-6];
 .t.run["Morozov lambda for delta^2 1800";{abs 61.84683609-.reg.mor[m;1800f]`lam};1e-5];
-.t.run["Morozov at the floor gives lambda 0";{.reg.mor[m;1700f]`lam};0f];
+.t.run["Morozov at the exact floor: lsq, lambda 0";{f:.reg.rss[m;.reg.tik[m;0f]]; r:.reg.mor[m;f];
+  max abs(r[`b]-.reg.tik[m;0f]),r`lam};0f];
+.t.run["Morozov below the floor is refused";{.t.err[.reg.mor[m];1700f;"infeasible*"]};0f];
+.t.run["Morozov at delta^2 = y'y gives b = 0";{r:.reg.mor[m;m`s]; $[0w=r`lam;max abs r`b;1f]};0f];
+.t.run["Morozov on rescaled data: lambda scales too";{k:@[m;`G`c`s;*;1e12]; abs -1+.reg.mor[k;1e12*1800f][`lam]%1e12*.reg.mor[m;1800f]`lam};1e-9];
+.t.run["Ivanov zero budget gives b = 0";{r:.reg.iv[m;0f]; $[0w=r`lam;max abs r`b;1f]};0f];
+.t.run["negative budget is refused";{.t.err[.reg.iv[m];-1f;"negative*"]};0f];
+.t.run["negative delta^2 is refused";{.t.err[.reg.mor[m];-1f;"negative*"]};0f];
+.t.run["round trips: budget -&gt; price -&gt; budget";{max{r:.reg.iv[m;x]; abs[x-.reg.nrm r`b]|max abs .reg.tik[m;r`lam]-r`b}each .2 .6 1 1.4 1.8 2.1};1e-9];
+.t.run["uneven partitions, any grouping or order";{p:{.reg.mom[x`imb`micro;x`ret]}each 0 7 50 51 133 cut t;
+  max .t.md[m]each((+/)reverse p;(p[0]+p 3)+p[1]+p[2]+p 4)};1e-9];
+.t.run["GCV from moments = GCV from the hat matrix";{A:(1 2 3 4 5f;2 1 0 1 3f); v:1 0 2 1 3f; l:.7; k:.reg.mom[A;v];
+  H:flip[A] mmu inv[k[`G]+l*.reg.eye 2] mmu A; e:v-H mmu v; abs .reg.gcv[k;l]-5*(e mmu e)%{x*x}5-.reg.tr H};1e-12];
+.t.run["rank-deficient design is refused";{k:.reg.mom[(t`imb;2*t`imb);t`ret]; .t.err[.reg.iv[k];1f;"singular"]};0f];
+.t.run["zero response gives b = 0";{k:.reg.mom[t`imb`micro;200#0f]; max abs .reg.iv[k;1f][`b],.reg.mor[k;0f]`b};0f];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F</pre></div></details>
@@ -234,17 +265,34 @@ def rss(m,b): return m[3]+b@m[1]@b-2*b@m[2]
 def step(m,r,l):
     P=np.linalg.inv(m[1]+l*np.eye(len(m[2]))); b=P@m[2]; t=np.sqrt(b@b)
     return l+(b@b)/(b@P@b)*(t-r)/r
-def iv(m,r):
-    b=tik(m,0.)
-    if r&gt;=np.sqrt(b@b): return b,0.
+def ls(m):
+    try: Gi=np.linalg.inv(m[1])
+    except np.linalg.LinAlgError: raise ValueError('singular')
+    if not np.isfinite(Gi).all() or abs(m[1]@Gi-np.eye(len(Gi))).max()&gt;=1e-8: raise ValueError('singular')
+    return Gi@m[2]
+def newton(m,r):
     l=0.
-    for _ in range(20): l=step(m,r,l)
-    return tik(m,l),l
+    for _ in range(100):
+        n=step(m,r,l)
+        if abs(n-l)&lt;=1e-14*max(1,n): return n
+        l=n
+    return l
+def iv(m,r):
+    if r&lt;0: raise ValueError('negative budget')
+    b=ls(m)
+    if r&gt;=np.sqrt(b@b): return b,0.
+    if r==0: return 0*b,np.inf
+    l=newton(m,r); return tik(m,l),l
 def mor(m,d2):
-    b=tik(m,0.)
-    if d2&lt;=rss(m,b): return b,0.
+    if d2&lt;0: raise ValueError('negative noise')
+    b=ls(m); f=rss(m,b)
+    if d2&lt;f*(1-1e-12): raise ValueError('infeasible: delta^2 below the least-squares floor')
+    if d2&lt;=f*(1+1e-12): return b,0.
     if d2&gt;=m[3]: return 0*b,np.inf
-    lo,hi=-20.,20.
+    g=lambda k: d2&gt;rss(m,tik(m,np.exp(k)))
+    c=np.log(np.trace(m[1])/len(b)); hi=lo=c
+    while hi&lt;700 and g(hi): hi+=2
+    while lo&gt;-700 and not g(lo): lo-=2
     for _ in range(100):
         k=(lo+hi)/2
         if d2&gt;rss(m,tik(m,np.exp(k))): lo=k
@@ -264,7 +312,9 @@ if __name__=="__main__":
     print('newton',[f'{v:.10g}' for v in tr],[f'{nm(tik(m,v)):.10g}' for v in tr])
     b,l=iv(m,1.4); print('iv',b,l,rss(m,b),'round trip',abs(tik(m,l)-b).max(),'direct lagr',m[1]@b-m[2]+l*b)
     print('slack',iv(m,10.))
-    for d2 in (1800.,1782.,1700.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
+    for d2 in (1800.,1782.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
+    try: mor(m,1700.)
+    except ValueError as e: print('mor 1700:',e)
     L=2.0**np.arange(-4,11); print('gcv',[f'{l:g}:{gcv(m,l):.4f}' for l in L],'pick',pick(m,L),tik(m,pick(m,L)))
     y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
     m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))
@@ -274,10 +324,35 @@ if __name__=="__main__":
     P=[mom(C[:,i:i+2500],y[i:i+2500]) for i in range(0,20000,2500)]
     M=[sum(p[j] for p in P) for j in range(4)]; print('merge',abs(iv(M,1.2)[0]-iv(mom(C,y),1.2)[0]).max())
     json.dump(dict(G=m[1].tolist(),c=m[2].tolist(),s=m[3],R=[list(map(float,r)) for r in R]),open('res.json','w'))</pre></div></details>
+<details><summary>libcheck.py — against scikit-learn and cvxpy</summary><div class="code"><pre data-py>"""reg.q's answers against the standard Python libraries.
+Tikhonov against scikit-learn's Ridge, Ivanov against cvxpy with the budget as a constraint,
+GCV against RidgeCV's own choice. Needs: pip install scikit-learn cvxpy"""
+import numpy as np, cvxpy as cp, warnings
+warnings.filterwarnings("ignore",message="Solution may be inaccurate")   # we check its answer ourselves
+from sklearn.linear_model import Ridge, RidgeCV
+from mirror import sim, mom, tik, iv, mor, pick, rss
+C,y=sim(200); m=mom(C,y); X=C.T; ok=True
+T=dict(solver=cp.CLARABEL,tol_gap_abs=1e-12,tol_gap_rel=1e-12,tol_feas=1e-12)   # tight: an interior-point solver, so ~1e-7 is its floor
+def row(name,err,tol):
+    global ok; p=err&lt;=tol; ok&amp;=p; print(f'{name:&lt;44}{"PASS" if p else "FAIL"}  {err:.3g}')
+for l in (1.,5.,20.,100.):                                   # Tikhonov = ridge, no intercept
+    r=Ridge(alpha=l,fit_intercept=False,solver='cholesky').fit(X,y)
+    row(f'Tikhonov lambda {l:g} vs sklearn Ridge',abs(r.coef_-tik(m,l)).max(),1e-10)
+for rho in (0.8,1.2,1.4):                                    # Ivanov = norm-constrained least squares
+    b=cp.Variable(2); cp.Problem(cp.Minimize(cp.sum_squares(X@b-y)),[cp.norm(b,2)&lt;=rho]).solve(**T)
+    q,l=iv(m,rho)
+    row(f'Ivanov rho {rho:g} vs cvxpy',abs(b.value-q).max(),1e-6)
+b=cp.Variable(2); c=[cp.norm(b,2)&lt;=1.4]; cp.Problem(cp.Minimize(cp.sum_squares(X@b-y)),c).solve(**T)
+row('cvxpy dual / 2rho = our lambda (rho 1.4)',abs(c[0].dual_value/(2*1.4)-iv(m,1.4)[1])/iv(m,1.4)[1],1e-5)
+b=cp.Variable(2); cp.Problem(cp.Minimize(cp.norm(b,2)),[cp.norm(X@b-y,2)&lt;=1800**.5]).solve(**T)
+row('Morozov delta^2 1800 vs cvxpy',abs(b.value-mor(m,1800.)[0]).max(),1e-6)
+L=2.0**np.arange(-4,11); rc=RidgeCV(alphas=L,fit_intercept=False).fit(X,y)
+print(f'{"GCV pick vs RidgeCV (leave-one-out)":&lt;44}ours {pick(m,L):g}, sklearn {rc.alpha_:g}  (different criteria; may differ)')
+print('all passed' if ok else 'FAILED'); raise SystemExit(0 if ok else 1)</pre></div></details>
 </section>
 
 <section id="labs"><h2>Labs</h2>
-<p class="notice"><b>Where these numbers come from.</b> Checked in q: <code>q dump.q</code> passes all 13 tests on KDB-X 5.0, and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. The generator is fixed, so your machine should too. Start with <code>q reg.q</code>.</p>
+<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 24 tests of <code>q dump.q</code> pass on KDB-X 5.0, including the edge cases (infeasible and zero budgets, scaling, singular designs), and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
 <div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
 <div class="code"><pre>q)t:.reg.sim 200
 q)m:.reg.mom[t`imb`micro;t`ret]
@@ -292,10 +367,11 @@ q).reg.iv[m;10f]</pre></div></div>
 <div class="code"><pre>q)T:.reg.sim 20000
 q)f:{k:.reg.mom[x`imb`micro;x`ret]; r:.reg.iv[k;1.2]; `n`tik`iv`lam!(k`n;.reg.nrm .reg.tik[k;20f];.reg.nrm r`b;r`lam)}
 q){f x#T}each 200 500 1000 2000 5000 10000 20000</pre></div></div>
-<div class="lab"><div><h3><span class="n">D</span>Choosing</h3><p>Morozov with the true noise, then just above the floor, then GCV on powers of two.</p><p class="notice">Expect b = 0.6570 0.8163 and λ = 61.8468, with squared error 1800; then λ = 2.3734; then 8.</p></div>
+<div class="lab"><div><h3><span class="n">D</span>Choosing</h3><p>Morozov with the true noise, then just above the floor, then GCV on powers of two.</p><p class="notice">Expect b = 0.6570 0.8163 and λ = 61.8468, with squared error 1800; then λ = 2.3734; then an <code>'infeasible</code> error; then 8.</p></div>
 <div class="code"><pre>q)r:.reg.mor[m;1800f]
 q).reg.rss[m;r`b]
 q).reg.mor[m;1782f]`lam
+q).reg.mor[m;1700f]              / below the floor: 'infeasible
 q).reg.pick[m;2 xexp -4+til 15]</pre></div></div>
 </section>
 
@@ -348,6 +424,26 @@ const y1=v=>280-(v-1.1)/.5*230,y2=v=>280-(Math.log10(v)-1)/3*230;
 ax(60,350,'size of the weights, ‖b‖',[1.1,1.2,1.3,1.4,1.5,1.6].map(v=>[v,y1(v)]));const g=(i,x0,w,y)=>R.map(r=>[x0+lx(r[0])*w,y(r[i])]);
 s+=P(g(1,60,350,y1),'muted',2,'stroke-dasharray="4 4"')+P(g(2,60,350,y1),'s0',2.5)+P(g(3,60,350,y1),'s1',2.5)+T(410,y1(1.2)-8,'Ivanov, ρ = 1.2','s1','end')+T(150,y1(1.385),'Tikhonov, λ = 20','s0')+T(64,y1(1.53),'least squares','muted');
 ax(560,350,'the λ that ρ = 1.2 implies',[10,100,1000,10000].map(v=>[v.toLocaleString('en'),y2(v)]));const q=g(4,560,350,y2);s+=P(q,'s1',2.5)+q.map(p=>dot(p[0],p[1],'s1',4)).join('')+L(560,y2(20),910,y2(20),'s0',2.5)+T(910,y2(20)-8,'Tikhonov, λ = 20','s0','end');$('f3').innerHTML=s}
+
+{const lamOf=r=>{if(r>=nrm(tik(0)))return 0;let lo=0,hi=1e5;for(let i=0;i<80;i++){const l=(lo+hi)/2;nrm(tik(l))>r?lo=l:hi=l}return(lo+hi)/2};
+const x=v=>80+v/2.2*820,y=v=>300-(v-1760)/700*270;let s=L(80,300,900,300,'line')+L(80,30,80,300,'line');
+for(const v of[1800,2000,2200,2400])s+=L(80,y(v),900,y(v),'line',1,'stroke-opacity=".5"')+T(72,y(v)+4,v,'muted','end');
+for(const v of[0,.5,1,1.5,2])s+=T(x(v),322,v,'muted','middle');s+=T(490,338,'‖b‖, the budget spent','muted','middle')+T(80,18,'squared error','fg');
+const p=[];for(let i=0;i<=300;i++){const l=i?10**(-2+i*.025):0,b=tik(l);p.push([x(nrm(b)),y(rss(b))])}p.push([x(0),y(D.s)]);s+=P(p,'sig',2.5);
+for(const[r,o]of[[.6,14],[1,50],[1.4,80]]){const l=lamOf(r),b=tik(l),e=rss(b),k=-2*l*r,w=r<1?.22:.28;s+=L(x(r-w),y(e-k*w),x(r+w),y(e+k*w),'s1',1.5,'stroke-dasharray="5 4"')+dot(x(r),y(e),'s1',5)+L(x(r),y(e)-6,x(r)+14,y(e)-o+4,'muted',1)+T(x(r)+18,y(e)-o,`ρ = ${r}: λ = ${l.toFixed(l<10?2:1)}, slope −${(-k).toFixed(1)}`,'s1')}
+s+=dot(x(0),y(D.s),'muted',4)+T(x(0)+10,y(D.s)+4,'b = 0, λ = ∞','muted')+dot(x(nrm(tik(0))),y(rss(tik(0))),'s0',5)+T(x(nrm(tik(0))),y(rss(tik(0)))-14,'least squares, λ = 0','s0','end');$('f4').innerHTML=s}
+{const n=200,F=rss(tik(0)),gcv=l=>{const q=(a+l)*(d+l)-h*h,tr=(a*(d+l)-h*h+d*(a+l)-h*h)/q;return n*rss(tik(l))/(n-tr)**2};
+let s='';const x=v=>70+(v+2)/6*370,y=v=>290-(v-1690)/150*250;
+s+=T(70,18,'squared error, and three Morozov targets','fg');for(const[v,t]of[[-2,'0.01'],[0,'1'],[2,'100'],[4,'10,000']])s+=T(x(v),312,t,'muted','middle');s+=T(255,334,'λ','muted','middle');
+for(const v of[1700,1750,1800,1830])s+=L(70,y(v),440,y(v),'line',1,'stroke-opacity=".5"')+T(62,y(v)+4,v,'muted','end');
+const p=[];for(let i=0;i<=240;i++){const k=-2+i*.025,e=rss(tik(10**k));if(e>1840)break;p.push([x(k),y(e)])}s+=P(p,'s0',2.5)+L(70,y(F),440,y(F),'muted',1.2,'stroke-dasharray="3 3"')+T(436,y(F)+16,'floor 1780.25','muted','end');
+for(const[t,l,o]of[[1800,61.84683609,-8],[1782,2.373357956,30]])s+=L(70,y(t),x(Math.log10(l)),y(t),'sig',1.5)+dot(x(Math.log10(l)),y(t),'sig',5)+T(78,y(t)+o,`δ² = ${t} → λ = ${l.toFixed(2)}`,'sig');
+s+=L(70,y(1700),440,y(1700),'bad',1.5,'stroke-dasharray="6 4"')+T(x(.3),y(1700)-8,'δ² = 1700: below the floor, refused','bad','middle');
+const X=v=>560+(v+4)/14*350,g=[];let lo=1e9,hi=0;for(let i=0;i<=280;i++){const k=-4+i*.05,v=gcv(2**k);g.push([k,v]);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+const Y=v=>290-(v-9.0)/.6*250;s+=T(560,18,'GCV(λ)','fg');for(const v of[9,9.2,9.4,9.6])s+=L(560,Y(v),910,Y(v),'line',1,'stroke-opacity=".5"')+T(552,Y(v)+4,v.toFixed(1),'muted','end');
+for(const k of[-4,0,4,8])s+=T(X(k),312,2**k>=1?2**k:'1/'+2**-k,'muted','middle');s+=T(735,334,'λ, on a log₂ scale','muted','middle');
+s+=P(g.filter(q=>q[1]<9.6).map(q=>[X(q[0]),Y(q[1])]),'s1',2.5);for(let k=-4;k<=10;k++){const v=gcv(2**k);if(v<9.6)s+=dot(X(k),Y(v),k==3?'sig':'s1',k==3?6:3.5)}
+s+=T(X(3),Y(gcv(8))+22,'picks 8','sig','middle')+L(X(Math.log2(9.86)),Y(gcv(9.86))-6,X(Math.log2(9.86)),Y(gcv(9.86))-40,'muted',1)+T(X(Math.log2(9.86)),Y(gcv(9.86))-46,'smooth minimum 9.86','muted','middle');$('f5').innerHTML=s}
 const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const QK='abs|acos|all|and|any|asc|asin|atan|avg|ceiling|cols|cos|count|cut|deltas|desc|distinct|each|enlist|exec|exit|exp|first|flip|floor|from|group|if|in|inv|key|last|like|log|lsq|max|min|mmu|mod|neg|not|null|or|over|peach|prd|raze|reverse|scan|select|show|sqrt|string|sum|sums|system|til|type|update|value|where|while|within|xexp';
 const QR=new RegExp('((?:^|(?<=\\s))\\/(?: .*)?$)|("(?:[^"\\\\]|\\\\.)*")|(^q\\))|(`[\\w.:]*)|((?<![\\w.])\\.[a-zA-Z][\\w.]*)|((?<![\\w.])-?\\d+(?:\\.\\d*)?(?:e-?\\d+)?[bhijefnptdzuvs]?(?![\\w]))|(\\b(?:'+QK+')\\b)','gm');
