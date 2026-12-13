@@ -7,8 +7,8 @@ One ill-posed regression, two dials. Tikhonov sets a *price* on the size of the 
 | File | What it is |
 |---|---|
 | `index.html` | The paper |
-| `reg.q` | Moments, Tikhonov (ridge), Ivanov, Morozov, GCV, lasso and elastic net, a per-sym subscriber |
-| `dump.q` | Thirty-three tests: `q dump.q` |
+| `reg.q` | Moments, Tikhonov (ridge), Ivanov, Morozov, GCV, lasso and elastic net, a per-sym subscriber, and lab data for market impact and short-horizon alpha |
+| `dump.q` | Thirty-seven tests: `q dump.q` |
 | `mirror.py` | `reg.q` in NumPy; every number in the paper comes from it |
 | `libcheck.py` | Tikhonov, lasso and elastic net against scikit-learn, Ivanov and Morozov against `cvxpy`: `pip install scikit-learn cvxpy` |
 

@@ -126,3 +126,16 @@
 .reg.z:{[s;n] u:.reg.u[s;2*n]; sqrt[-2*log n#u]*cos 2*acos[-1]*n _ u}
 .reg.sim:{[n] z:n cut .reg.z[42;3*n]; a:z 0; b:a+.2*z 1;   / true weights: 1 and 1
   ([] sym:n#`ABC; imb:a; micro:b; ret:a+b+3*z 2)}
+
+/ impact n: n fills for the market-impact lab. spr, vol and rp (root participation) are
+/ standardised; spread and vol are correlated at 0.95, as they are in markets. slip is in
+/ basis points: 0.5 spr + 1 vol + 1.5 rp + noise with sigma 2. Ten days of 200 fills: 2000.
+.reg.impact:{[n] w:n cut .reg.z[7;4*n]; v:w 0; sp:(.95*v)+.3122499*w 1;
+  ([] sym:n#`ABC; spr:sp; vol:v; rp:w 2; slip:(.5*sp)+v+(1.5*w 2)+2*w 3)}
+
+/ alpha n: n rows for the alpha lab. ofi1..ofi5 are order-flow imbalance at five book levels,
+/ all sharing one factor (correlation 0.86); qi is queue imbalance, sgn the last trade's sign.
+/ ret = 0.6 ofi1 + 0.3 ofi2 + 0.4 qi + noise with sigma 3: three of seven indicators matter.
+.reg.ai:`ofi1`ofi2`ofi3`ofi4`ofi5`qi`sgn
+.reg.alpha:{[n] w:n cut .reg.z[11;9*n]; o:w[0]+/:.4*w 1+til 5; r:(.6*o 0)+(.3*o 1)+(.4*w 6)+3*w 8;
+  flip(`sym,.reg.ai,`ret)!(enlist n#`ABC),o,(w 6;w 7;r)}

@@ -59,6 +59,14 @@ def enet(m,l1,l2):
         for j in range(p): r=c[j]-(G[j]@b-G[j,j]*b[j]); b[j]=soft(r,l1/2)/(G[j,j]+l2)
         if abs(b-o).max()<=1e-13*max(1,abs(b).max()): break
     return b
+def impact(n):
+    """fills: standardised spread, vol, root participation; slippage; as .reg.impact"""
+    w=z(7,4*n).reshape(4,n); v=w[0]; sp=.95*v+.3122499*w[1]; q=w[2]
+    return np.array([sp,v,q]), .5*sp+1.*v+1.5*q+2*w[3]
+def alpha(n):
+    """seven book indicators, five of them OFI at five levels; next return; as .reg.alpha"""
+    w=z(11,9*n).reshape(9,n); f=w[0]; X=np.array([f+.4*w[k] for k in range(1,6)]+[w[6],w[7]])
+    return X, .6*X[0]+.3*X[1]+.4*X[5]+3*w[8]
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -81,4 +89,10 @@ if __name__=="__main__":
         k=mom(C[:,:n],y[:n]); t=tik(k,20.); q=iv(k,1.2); R.append((n,nm(tik(k,0)),nm(t),nm(q[0]),q[1])); print(R[-1],t,q[0])
     P=[mom(C[:,i:i+2500],y[i:i+2500]) for i in range(0,20000,2500)]
     M=[sum(p[j] for p in P) for j in range(4)]; print('merge',abs(iv(M,1.2)[0]-iv(mom(C,y),1.2)[0]).max())
+    Ci,yi=impact(2000); D=[mom(Ci[:,i:i+200],yi[i:i+200]) for i in range(0,2000,200)]
+    LS=np.array([tik(k,0.) for k in D]); pk=[pick(k,L) for k in D]; rg=np.array([tik(k,l) for k,l in zip(D,pk)])
+    print("impact day1 ls",LS[0],'ridge',rg[0],'picks',pk); print("ls mean/sd",LS.mean(0),LS.std(0,ddof=1),'ridge mean/sd',rg.mean(0),rg.std(0,ddof=1))
+    print('floors',[round(rss(k,tik(k,0.)),2) for k in D])
+    X,r=alpha(5300); tr=mom(X[:,:300],r[:300]); te=mom(X[:,300:],r[300:]); oos=lambda b: rss(te,b)/te[0]
+    print('alpha ls',oos(tik(tr,0.)),'ridge',pick(tr,L),oos(tik(tr,pick(tr,L))),'lasso100',oos(enet(tr,100.,0.)),enet(tr,100.,0.),'truth',oos(np.array([.6,.3,0,0,0,.4,0])))
     json.dump(dict(G=m[1].tolist(),c=m[2].tolist(),s=m[3],R=[list(map(float,r)) for r in R]),open('res.json','w'))

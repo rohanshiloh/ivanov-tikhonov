@@ -46,6 +46,14 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
   max $[0=b 0;0f|abs[g 0]-400;abs g[0]-400*signum b 0],$[0=b 1;0f|abs[g 1]-400;abs g[1]-400*signum b 1]};1e-8];
 .t.run["above l1 = 2 max|c| every weight is 0";{max abs .reg.lasso[m;1.0001*2*max abs m`c]`b};0f];
 .t.run["negative penalty is refused";{.t.err[.reg.enet[m;-1f];0f;"negative*"]};0f];
+.t.run["impact, day 1: lsq weights";{F:200#.reg.impact 2000; max abs 0.66888144 0.83437368 1.49018847-.reg.tik[.reg.mom[F`spr`vol`rp;F`slip];0f]};1e-7];
+.t.run["impact: ridge steadies the spread weight";{D:{.reg.mom[x`spr`vol`rp;x`slip]}each 200 cut .reg.impact 2000;
+  L:2 xexp -4+til 15; s:{sdev x[;0]}each(.reg.tik[;0f]each D;{.reg.tik[x;.reg.pick[x;y]]}[;L]each D); max abs s-.28093356 .18643297};1e-7];
+.t.run["impact, day 2: Morozov at true noise refused";{F:200#200_.reg.impact 2000;
+  .t.err[.reg.mor[.reg.mom[F`spr`vol`rp;F`slip]];800f;"infeasible*"]};0f];
+.t.run["alpha: test error, lsq / ridge / lasso";{A:.reg.alpha 5300; T:300#A; V:300_A; tr:.reg.mom[T .reg.ai;T`ret];
+  te:.reg.mom[V .reg.ai;V`ret]; e:{[te;b] .reg.rss[te;b]%te`n}te;
+  max abs 9.590052366 9.510297957 9.522804038-(e .reg.tik[tr;0f];e .reg.tik[tr;.reg.pick[tr;2 xexp -4+til 15]];e .reg.lasso[tr;100f]`b)};1e-8];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F
