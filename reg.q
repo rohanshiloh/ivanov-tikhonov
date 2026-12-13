@@ -2,25 +2,52 @@
 / A matrix is a list of float COLUMNS, as t`imb`micro already is.
 / Indicators should be centred and scaled first: a penalty on size needs one unit of size.
 
+/ Every solver here works from four numbers about the data, the moments m (see .reg.mom),
+/ never from the rows themselves. That is why each sym needs only a 2x2 matrix, a 2-vector
+/ and two atoms, however many fills arrive, and why shards and HDB dates merge with +.
+
+/ Each solver returns `b`lam!(weights;lambda). lambda is the price the answer pays:
+/   0   - the penalty or constraint did nothing: plain least squares
+/   0w  - an infinite price: b = 0
+/ Errors: 'singular, 'negative budget, 'negative noise, 'infeasible: ...
+
 / ======================= moments: all that is kept of the data =======================
+/ eye n: the n x n identity      tr X: trace, the sum of the diagonal      nrm v: Euclidean length
 .reg.eye:{(2#x)#1f,x#0f}
 .reg.tr:{sum x@'til count x}
 .reg.nrm:{sqrt x mmu x}
+/ mom[C;y]: the moments of columns C and response y. n rows; G = A'A, the Gram matrix;
+/ c = A'y; s = y'y. All four add across batches, so a stream keeps a running sum of them.
 .reg.mom:{[C;y] `n`G`c`s!(count y;C mmu flip C;C mmu y;y mmu y)}   / G=A'A  c=A'y  s=y'y
+/ rss[m;b]: the squared error |Ab-y|^2 of weights b, expanded so it needs only the moments:
+/ y'y + b'A'Ab - 2b'A'y
 .reg.rss:{[m;b] m[`s]+(b mmu m[`G] mmu b)-2*b mmu m`c}
+/ ls m: ordinary least squares, G^-1 c. The one place G itself is inverted, so the one place
+/ that checks it: a singular or near-singular G gives an inverse that is null, infinite, or
+/ fails G*G^-1 = I, and is refused rather than returned as nonsense.
 .reg.ls:{[m] G:m`G; Gi:@[inv;G;{()}];                       / least squares, or 'singular:
   ok:$[count[Gi]<>count G;0b;any(null r)|0w=abs r:raze Gi;0b;    / an inverse that does not give
     1e-8>max abs raze(G mmu Gi)-.reg.eye count G];              / back I to 1e-8 is refused
   if[not ok;'"singular"]; Gi mmu m`c}
 
 / ======================= Tikhonov: you set the price, lambda =======================
+/ tik[m;l]: the Tikhonov (ridge) weights at price l: (G + l I)^-1 c.
+/ Minimises |Ab-y|^2 + l|b|^2. G + l I is invertible for any l > 0, however collinear the data.
 .reg.tik:{[m;l] $[l=0;.reg.ls m;inv[m[`G]+l*.reg.eye count m`c] mmu m`c]}   / lambda 0 goes through the singular check
 
 / ======================= Ivanov: you set the budget, rho =======================
-/ one Newton step on 1/|b(lambda)| = 1/rho; from 0 it climbs and never overshoots
+/ Ivanov fixes the size, |b| <= rho, and finds the price lambda that makes it bind.
+/ |b(lambda)| falls as lambda rises, so each rho below the least-squares size has one lambda.
+/ step[m;r;l]: one Newton step on 1/|b(lambda)| = 1/rho. 1/|b| is nearly straight in lambda,
+/ increasing and concave, so from lambda = 0 Newton climbs to the root and never overshoots.
+/ P = (G + l I)^-1; b'Pb is minus half the derivative of |b|^2 with respect to lambda.
 .reg.step:{[m;r;l] P:inv m[`G]+l*.reg.eye count m`c; b:P mmu m`c;
   l+((b mmu b)%b mmu P mmu b)*(.reg.nrm[b]-r)%r}
+/ newton[m;r]: repeat step from lambda = 0 until it stops moving (relative 1e-14), at most
+/ 100 times. The state is (lambda; steps taken; still moving).
 .reg.newton:{[m;r] first{[m;r;s] l:.reg.step[m;r;s 0]; (l;1+s 1;abs[l-s 0]>1e-14*1|l)}[m;r]/[{x[2]&100>x 1};(0f;0;1b)]}
+/ iv[m;r]: the Ivanov weights for budget r. Checks, in order: a negative budget is refused;
+/ least squares already within budget costs nothing (lambda 0); a zero budget forces b = 0.
 .reg.iv:{[m;r] if[r<0;'"negative budget"];
   b:.reg.ls m;
   if[r>=.reg.nrm b; :`b`lam!(b;0f)];                       / budget not spent: plain least squares
@@ -29,7 +56,14 @@
   `b`lam!(.reg.tik[m;l];l)}
 
 / ======================= Morozov: you set the noise, delta^2 =======================
-/ the smallest b whose squared error is delta^2; a Tikhonov point, so bisect on log lambda
+/ mor[m;d2]: the smallest b whose squared error is d2, the noise you expect: (n-p) sigma^2
+/ or n sigma^2. The answer is a Tikhonov point, and its error rises with lambda, so bisect on
+/ log lambda. Cases, in order:
+/   d2 < 0                   refused
+/   d2 below the floor       refused: no b fits better than least squares
+/   d2 at the floor          least squares, lambda 0 (both tests relative to the floor)
+/   d2 >= y'y                b = 0 already fits within the noise, lambda 0w
+/   otherwise                bracket log lambda outward from the scale of G, then bisect 100 times
 .reg.mor:{[m;d2] if[d2<0;'"negative noise"];
   b:.reg.ls m; f:.reg.rss[m;b];                                / f: the least-squares floor
   if[d2<f*1-1e-12;'"infeasible: delta^2 below the least-squares floor"];
@@ -43,11 +77,41 @@
   l:exp avg k; `b`lam!(.reg.tik[m;l];l)}
 
 / ======================= GCV: the data sets lambda =======================
+/ gcv[m;l]: generalised cross-validation, n * rss / (n - tr H)^2, where H = A(G + l I)^-1 A' is
+/ the hat matrix and tr H = tr(G (G + l I)^-1), its effective number of parameters. It needs no
+/ noise level: it estimates leave-one-out error. pick[m;L]: the l in the list L with least GCV.
 .reg.gcv:{[m;l] P:inv m[`G]+l*.reg.eye count m`c;
   m[`n]*.reg.rss[m;P mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu P}
 .reg.pick:{[m;L] L first iasc .reg.gcv[m]each L}
 
+/ ======================= beyond the disc: lasso and the elastic net =======================
+/ Ridge is Tikhonov with the plain size |b|^2. Lasso prices |b|_1, the sum of absolute weights,
+/ and the elastic net prices both:   |Ab-y|^2 + l1 |b|_1 + l2 |b|^2.
+/ l1 = 0 is ridge; l2 = 0 is the lasso. The L1 term has a corner at 0, so it can set a weight to
+/ exactly zero, and there is no closed form. Coordinate descent solves it one weight at a time.
+/ Each step needs only G and c, so it runs from the same moments, and streams per sym like the rest.
+
+/ soft[x;t]: shrink x towards 0 by t, and stop at 0: the L1 term's whole effect on one weight
+.reg.soft:{[x;t] signum[x]*0f|abs[x]-t}
+
+/ sweep: one pass over the weights. For weight j, r is c_j less the pull of the other weights;
+/ minimising G_jj b_j^2 - 2 r b_j + l1|b_j| + l2 b_j^2 gives b_j = soft[r; l1/2] / (G_jj + l2).
+.reg.sweep:{[G;c;l1;l2;b] {[G;c;l1;l2;b;j] r:c[j]-(G[j] mmu b)-G[j;j]*b j;
+  b[j]:.reg.soft[r;l1%2]%G[j;j]+l2; b}[G;c;l1;l2]/[b;til count c]}
+
+/ enet[m;l1;l2]: sweep from b = 0 until no weight moves (relative 1e-13), at most 10000 sweeps.
+/ The state is (b; sweeps taken; still moving). Above l1 = 2 max|c| every weight is 0.
+.reg.enet:{[m;l1;l2] if[(l1<0)|l2<0;'"negative penalty"];
+  G:m`G; c:m`c; if[any 0>=l2+G@'til count c;'"zero column"];
+  f:.reg.sweep[G;c;l1;l2];
+  b:first{[f;s] n:f s 0; (n;1+s 1;(max abs n-s 0)>1e-13*1|max abs n)}[f]/[{x[2]&10000>x 1};((count c)#0f;0;1b)];
+  `b`lam1`lam2!(b;l1;l2)}
+.reg.lasso:{[m;l1] .reg.enet[m;l1;0f]}
+
 / ======================= on the tickerplant: moments per sym =======================
+/ Subscribe with upd:{[t;x] if[t=`fill; .reg.upd x]}. Each batch is grouped by sym and its
+/ moments added to .reg.M. Fit at any time from .reg.M sym, with any of the solvers above.
+/ .reg.xs names the indicator columns and .reg.y the response; change them for other tables.
 .reg.xs:`imb`micro; .reg.y:`ret
 .reg.M:(enlist`)!enlist(::)                                / sym -> moments, after a sentinel
 .reg.add:{[s;m] .reg.M[s]:$[s in key .reg.M;.reg.M[s]+m;m];}
@@ -55,6 +119,9 @@
   {[x;s;i] r:x i; .reg.add[s;.reg.mom[r .reg.xs;r .reg.y]]}[x]'[key g;value g];}
 
 / ======================= lab data: a fixed generator, so every machine gets the same digits ===
+/ u[s;n]: n uniforms from the Park-Miller generator, seed s. z[s;n]: n standard normals by
+/ Box-Muller. sim n: n rows where micro is imb plus a little noise (correlation 0.98), and
+/ ret = imb + micro + 3 * noise: true weights 1 and 1, sigma 3. mirror.py draws the same numbers.
 .reg.u:{[s;n] (1_n{(16807*x)mod 2147483647}\s)%2147483647}
 .reg.z:{[s;n] u:.reg.u[s;2*n]; sqrt[-2*log n#u]*cos 2*acos[-1]*n _ u}
 .reg.sim:{[n] z:n cut .reg.z[42;3*n]; a:z 0; b:a+.2*z 1;   / true weights: 1 and 1

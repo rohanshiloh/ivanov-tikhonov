@@ -37,6 +37,15 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["Morozov on tiny-scale data: floor is relative";{k:@[m;`G`c`s;*;1e-12]; r:.reg.mor[k;1e-12*1790f];
   $[r[`lam]>0;abs -1+.reg.rss[k;r`b]%1e-12*1790;1f]};1e-9];
 .t.run["zero response gives b = 0";{k:.reg.mom[t`imb`micro;200#0f]; max abs .reg.iv[k;1f][`b],.reg.mor[k;0f]`b};0f];
+.t.run["push-through: (G+lI)^-1 A' = A'(AA'+lI)^-1";{M:(1 2 3 4 5f;2 1 0 1 3f); l:.7;
+  max abs raze(inv[(M mmu flip M)+l*.reg.eye 2] mmu M)-M mmu inv[(flip[M] mmu M)+l*.reg.eye 5]};1e-12];
+.t.run["elastic net with l1 = 0 is ridge";{max abs .reg.enet[m;0f;20f][`b]-.reg.tik[m;20f]};1e-9];
+.t.run["lasso drops imb: l1 10 gives (0, 1.647)";{max abs 0 1.647003291-.reg.lasso[m;10f]`b};1e-8];
+.t.run["elastic net keeps both: (0.581, 1.000)";{max abs 0.5811156658 1.000006685-.reg.enet[m;10f;20f]`b};1e-8];
+.t.run["lasso KKT: 2(c - Gb) = l1 sign b, or |.| <= l1";{b:.reg.lasso[m;400f]`b; g:2*m[`c]-m[`G]mmu b;
+  max $[0=b 0;0f|abs[g 0]-400;abs g[0]-400*signum b 0],$[0=b 1;0f|abs[g 1]-400;abs g[1]-400*signum b 1]};1e-8];
+.t.run["above l1 = 2 max|c| every weight is 0";{max abs .reg.lasso[m;1.0001*2*max abs m`c]`b};0f];
+.t.run["negative penalty is refused";{.t.err[.reg.enet[m;-1f];0f;"negative*"]};0f];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F

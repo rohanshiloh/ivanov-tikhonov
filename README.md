@@ -7,10 +7,10 @@ One ill-posed regression, two dials. Tikhonov sets a *price* on the size of the 
 | File | What it is |
 |---|---|
 | `index.html` | The paper |
-| `reg.q` | Moments, Tikhonov, Ivanov (Newton on the reciprocal), a per-sym subscriber |
-| `dump.q` | Twenty-six tests: `q dump.q` |
+| `reg.q` | Moments, Tikhonov (ridge), Ivanov, Morozov, GCV, lasso and elastic net, a per-sym subscriber |
+| `dump.q` | Thirty-three tests: `q dump.q` |
 | `mirror.py` | `reg.q` in NumPy; every number in the paper comes from it |
-| `libcheck.py` | Tikhonov against scikit-learn's `Ridge`, Ivanov and Morozov against `cvxpy`: `pip install scikit-learn cvxpy` |
+| `libcheck.py` | Tikhonov, lasso and elastic net against scikit-learn, Ivanov and Morozov against `cvxpy`: `pip install scikit-learn cvxpy` |
 
 ```sh
 cd ~/Code/ivanov-tikhonov

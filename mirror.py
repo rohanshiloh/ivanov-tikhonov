@@ -49,6 +49,16 @@ def gcv(m,l):
     P=np.linalg.inv(m[1]+l*np.eye(len(m[2])))
     return m[0]*rss(m,P@m[2])/(m[0]-np.trace(m[1]@P))**2
 def pick(m,L): return L[int(np.argmin([gcv(m,l) for l in L]))]
+def soft(x,t): return np.sign(x)*max(abs(x)-t,0.)
+def enet(m,l1,l2):
+    """|Ab-y|^2 + l1|b|_1 + l2|b|^2 by coordinate descent on the moments, as .reg.enet"""
+    if l1<0 or l2<0: raise ValueError('negative penalty')
+    G,c=m[1],m[2]; p=len(c); b=np.zeros(p)
+    for _ in range(10000):
+        o=b.copy()
+        for j in range(p): r=c[j]-(G[j]@b-G[j,j]*b[j]); b[j]=soft(r,l1/2)/(G[j,j]+l2)
+        if abs(b-o).max()<=1e-13*max(1,abs(b).max()): break
+    return b
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -62,6 +72,7 @@ if __name__=="__main__":
     for d2 in (1800.,1782.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
     try: mor(m,1700.)
     except ValueError as e: print('mor 1700:',e)
+    for l1,l2 in ((10.,0.),(10.,20.),(0.,20.),(400.,0.),(400.,20.)): print('enet',l1,l2,enet(m,l1,l2))
     L=2.0**np.arange(-4,11); print('gcv',[f'{l:g}:{gcv(m,l):.4f}' for l in L],'pick',pick(m,L),tik(m,pick(m,L)))
     y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
     m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))

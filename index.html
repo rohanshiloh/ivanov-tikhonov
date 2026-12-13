@@ -49,9 +49,9 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
 <header><div><div class="kicker">Ill-conditioned regressions: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
-<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>26 tests pass · KDB-X 5.0</div></header>
+<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>tested on KDB-X 5.0</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
-<nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
+<nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#beyond">Lasso &amp; Elastic Net</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
 <section id="optimization"><h2>The Optimization</h2>
 <p class="lead">\(A\) holds the indicators, one per column; \(y\) is what they should predict; \(b\) is the weights.</p>
@@ -140,6 +140,12 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <h3><span class="n">1</span>Morozov: Let the Noise Decide</h3>
 <p>If you know how noisy \(y\) is, do not fit better than that. Morozov's discrepancy principle takes the smallest \(b\) whose squared error equals a noise budget \(\delta^2\). The answer is a Tikhonov point, so the work is a search for \(\lambda\): squared error rises with \(\lambda\), and <code>.reg.mor</code> bisects \(\log\lambda\) until</p>
 <div class="eq">\[ \|A\,b(\lambda)-y\|^2=\delta^2,\qquad \delta^2\approx n\sigma^2 .\]</div>
+<h4 class="sub" id="mor-lagrange">Why the answer is a Tikhonov point</h4>
+<p>This is the road Phillips (1962) and Tikhonov (1963) took, as Rukolaine's Thermopedia article sets it out. Among all \(b\) that fit within the noise, take the smallest, or in general the one with the least stabiliser \(\Omega(b)\); ours is \(\Omega(b)=\|b\|^2\):</p>
+<div class="eq">\[ \min_b\ \|b\|^2\quad\text{s.t.}\quad\|Ab-y\|\le\delta . \]</div>
+<p>Under general conditions the answer lies on the edge of that set, so the inequality can be replaced by an equality, \(\|Ab-y\|=\delta\). That is solved with a Lagrange multiplier \(\mu\) on the misfit:</p>
+<div class="eq">\[ \|b\|^2+\mu\big(\|Ab-y\|^2-\delta^2\big)\ \ \xrightarrow{\ \div\,\mu\ }\ \ \|Ab-y\|^2+\tfrac1\mu\|b\|^2-\delta^2 . \]</div>
+<p>Drop the constant and what is left is Tikhonov's smoothing functional, with \(\lambda=1/\mu\). Thermopedia writes it \(M_\alpha\) and calls \(\alpha\) the regularization parameter, so its multiplier is \(\alpha^{-1}\). The condition that picks \(\alpha\), \(\|Ab_\alpha-y\|=\delta\), is Morozov's principle. So the three methods share one Lagrangian. Ivanov puts the multiplier on the size and gets \(\lambda\) directly; Morozov puts it on the misfit and gets \(1/\lambda\); Tikhonov sets \(\lambda\) and asks neither question.</p>
 <p class="notice"><b>Who he was.</b> Vladimir Alekseevich Morozov worked at Moscow State University's Research Computing Center, in the circle around Tikhonov. His 1966 note gave the principle. In 1971 he proved it optimal: for computing the values of an unbounded operator from noisy data, no rule for choosing the parameter does better in the worst case. He became a Doctor of Physical and Mathematical Sciences in 1978. Ivanov gave us the budget and Tikhonov the price; Morozov gave us the noise.</p>
 <p>Here \(\sigma=3\) and \(n=200\), so \(\delta^2=1800\). Morozov sets \(\lambda=61.85\) and \(b=(0.657,\,0.816)\). It is touchy. Least squares already reaches 1780, so 1800 sits just above the floor. Use \((n-p)\,\sigma^2=1782\) instead and \(\lambda\) falls to 2.37. Those two targets differ by one percent in \(\delta^2\), half a percent in \(\sigma\), and the price moves by a factor of 26. Below the floor, at \(\delta^2=1700\), there is no answer at all: no \(b\) fits that well, and <code>.reg.mor</code> refuses rather than return least squares.</p>
 <h3><span class="n">2</span>GCV: Let the Data Decide</h3>
@@ -150,30 +156,90 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 <figure><svg id="f5" viewBox="0 0 960 340" role="img" aria-label="Squared error against lambda with the floor and three noise targets; GCV against lambda with its flat minimum"></svg><figcaption><b>Fig. 5 — Choosing the dial.</b> Left: squared error rises with λ from the least-squares floor, 1780.25. A Morozov target picks the λ where the curve crosses it; a target below the floor is never crossed. Right: GCV over the same λ. The dots are <code>.reg.pick</code>'s powers of two; it takes 8, beside the smooth minimum at 9.86, and the curve is nearly flat around both.</figcaption></figure>
 </section>
 
+<section id="beyond"><h2>Beyond the Disc: Ridge, Lasso and the Elastic Net</h2>
+<p class="lead">Ridge regression <i>is</i> Tikhonov regularization: the zeroth-order case, with the plain size \(\|b\|^2\) as the stabiliser. Hoerl and Kennard reached it in 1970, from statistics, seven years after Tikhonov. Change how size is measured and you get the rest of the family.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Tikhonov form: a price</th><th>Ivanov form: a budget</th><th>Closed form</th></tr></thead><tbody>
+<tr><td>Ridge</td><td>\(\|Ab-y\|^2+\lambda\|b\|^2\)</td><td>\(\|b\|_2\le\rho\)</td><td>Yes: \((G+\lambda I)^{-1}c\)</td></tr>
+<tr><td>Generalised Tikhonov</td><td>\(\|Ab-y\|^2+\lambda\|\Gamma b\|^2\)</td><td>\(\|\Gamma b\|_2\le\rho\)</td><td>Yes: \((G+\lambda\Gamma^\top\Gamma)^{-1}c\)</td></tr>
+<tr><td>Lasso</td><td>\(\|Ab-y\|^2+\lambda_1\|b\|_1\)</td><td>\(\|b\|_1\le t\)</td><td>No</td></tr>
+<tr><td>Elastic net</td><td>\(\|Ab-y\|^2+\lambda_1\|b\|_1+\lambda_2\|b\|^2\)</td><td>both balls at once</td><td>No</td></tr></tbody></table></div>
+<p>The lasso is not Tikhonov regularization in the strict sense: its penalty, \(\|b\|_1=\sum_j|b_j|\), is not quadratic, so there is no linear solve. But it is the same idea, and the same bridge stands. Tibshirani first stated the lasso in 1996 as a budget, \(\|b\|_1\le t\), which is Ivanov's form with a diamond in place of the disc. The problem is still convex, so KKT turns the budget into a price as before. Zou and Hastie's elastic net (2005) pays both prices.</p>
+<h3 id="ridge-solved"><span class="n">0</span>Ridge, Solved</h3>
+<p>Ridge has a closed form; here is why, with the exercise's \(\delta\) as our \(\lambda\). Expand</p>
+<div class="eq">\[ f(b)=\|y-Ab\|^2+\lambda\|b\|^2=y^\top y-2\,b^\top A^\top y+b^\top(A^\top A+\lambda I)\,b . \]</div>
+<p>Its Hessian is \(2(A^\top A+\lambda I)\), whose eigenvalues are \(2(d_i+\lambda)>0\) for any \(\lambda>0\). So \(f\) is strictly convex, a zero gradient is necessary and sufficient for a minimum, and there is only one. Component by component, \(\partial f/\partial b_k=-2[A^\top y]_k+2[(A^\top A+\lambda I)\,b]_k\), and setting all of them to zero gives</p>
+<div class="eq">\[ (A^\top A+\lambda I)\,\hat b=A^\top y\quad\Longrightarrow\quad \hat b=(A^\top A+\lambda I)^{-1}A^\top y=(G+\lambda I)^{-1}c . \]</div>
+<p>The same answer can be written with an \(n\times n\) inverse instead of a \(p\times p\) one:</p>
+<div class="eq">\[ (A^\top A+\lambda I_p)^{-1}A^\top=A^\top(AA^\top+\lambda I_n)^{-1}. \]</div>
+<p>One line shows it: \(A^\top(AA^\top+\lambda I)=(A^\top A+\lambda I)A^\top\); multiply on the left by \((A^\top A+\lambda I)^{-1}\) and on the right by \((AA^\top+\lambda I)^{-1}\). The SVD shows why. With \(A=U\Sigma V^\top\), \(A^\top A=V\Sigma^\top\Sigma V^\top\) and \(AA^\top=U\Sigma\Sigma^\top U^\top\), so</p>
+<div class="eq">\[ (A^\top A+\lambda I)^{-1}A^\top=V(\Sigma^\top\Sigma+\lambda I)^{-1}\Sigma^\top U^\top,\qquad A^\top(AA^\top+\lambda I)^{-1}=V\Sigma^\top(\Sigma\Sigma^\top+\lambda I)^{-1}U^\top . \]</div>
+<p>Both middle matrices are \(p\times n\), with \(\sigma_i/(\sigma_i^2+\lambda)\) on the diagonal and zeros elsewhere, so the two sides are equal. That diagonal is the filter itself: large \(\sigma_i\) pass almost unchanged, small ones are damped instead of divided by. On a tickerplant \(n\) grows without end and \(p\) does not, so <code>reg.q</code> uses the \(p\times p\) form. The \(n\times n\) form is for the opposite case, more indicators than rows, and is where kernel ridge regression comes from.</p>
+<h3><span class="n">1</span>One Weight at a Time</h3>
+<p>The L1 term has a corner at zero, which is what lets it set a weight to exactly 0. It also rules out a closed form. Coordinate descent solves it one weight at a time. Hold the others fixed, and the best \(b_j\) shrinks its unpenalised value towards zero by \(\lambda_1/2\), stopping at zero:</p>
+<div class="eq">\[ b_j\ \leftarrow\ \frac{S\!\big(c_j-\sum_{k\ne j}G_{jk}b_k,\ \lambda_1/2\big)}{G_{jj}+\lambda_2},\qquad S(x,t)=\operatorname{sign}(x)\,\max(|x|-t,0). \]</div>
+<p>Every term is a moment. So <code>.reg.enet</code> runs from the same \(G\) and \(c\) as everything else, per sym, on a stream, with partitions merged by <code>+</code>. Above \(\lambda_1=2\max_j|c_j|=769.6\) every weight is zero.</p>
+<h3><span class="n">2</span>What the Lasso Does with Twins</h3>
+<div class="scroll"><table class="num"><thead><tr><th>Fit</th><th>λ₁</th><th>λ₂</th><th>weight on imb</th><th>weight on micro</th></tr></thead><tbody>
+<tr><td>Truth</td><td></td><td></td><td>1</td><td>1</td></tr>
+<tr><td>Least squares</td><td>0</td><td>0</td><td>−0.423</td><td>2.077</td></tr>
+<tr><td>Ridge</td><td>0</td><td>20</td><td>0.594</td><td>1.009</td></tr>
+<tr><td>Lasso</td><td>10</td><td>0</td><td>0</td><td>1.647</td></tr>
+<tr><td>Elastic net</td><td>10</td><td>20</td><td>0.581</td><td>1.000</td></tr></tbody></table></div>
+<p>Our two indicators are near twins, correlated at 0.98. The lasso drops <code>imb</code> at \(\lambda_1=3.21\), almost at once, and hands its work to <code>micro</code>: one weight of 1.65 instead of two of 1. That is the lasso's habit with a correlated group. It keeps one member, and which one depends on noise. The elastic net's ridge term pulls twins towards equal weights, Zou and Hastie's grouping effect, so <code>imb</code> survives until \(\lambda_1=469\).</p>
+<figure><svg id="f6" viewBox="0 0 960 360" role="img" aria-label="Left: error ellipses touching the lasso diamond at its corner. Right: weights against lambda one for the lasso and the elastic net"></svg><figcaption><b>Fig. 6 — Why the lasso drops a twin.</b> Left: the lasso's budget is a diamond, \(\|b\|_1\le1.647\). The error ellipses reach it first at a corner, where <code>imb</code> is exactly 0; a disc has no corners, so ridge never does this. Right: the weights as \(\lambda_1\) rises. Solid: the lasso, which zeroes <code>imb</code> at 3.21. Dashed: the elastic net with \(\lambda_2=20\), which keeps both until 469.</figcaption></figure>
+<p class="warn"><b>Which to use.</b> Indicators that measure the same thing, like these: ridge or the elastic net. Many indicators, a few of which matter: the lasso, which chooses them for you. For a hard limit on size, any of them in Ivanov's form.</p>
+</section>
 <section id="source"><h2>The Source</h2>
 <details open><summary>reg.q</summary><div class="code"><pre>/ reg.q - Tikhonov and Ivanov regularisation in q. One problem, two dials.
 / A matrix is a list of float COLUMNS, as t`imb`micro already is.
 / Indicators should be centred and scaled first: a penalty on size needs one unit of size.
 
+/ Every solver here works from four numbers about the data, the moments m (see .reg.mom),
+/ never from the rows themselves. That is why each sym needs only a 2x2 matrix, a 2-vector
+/ and two atoms, however many fills arrive, and why shards and HDB dates merge with +.
+
+/ Each solver returns `b`lam!(weights;lambda). lambda is the price the answer pays:
+/   0   - the penalty or constraint did nothing: plain least squares
+/   0w  - an infinite price: b = 0
+/ Errors: 'singular, 'negative budget, 'negative noise, 'infeasible: ...
+
 / ======================= moments: all that is kept of the data =======================
+/ eye n: the n x n identity      tr X: trace, the sum of the diagonal      nrm v: Euclidean length
 .reg.eye:{(2#x)#1f,x#0f}
 .reg.tr:{sum x@'til count x}
 .reg.nrm:{sqrt x mmu x}
+/ mom[C;y]: the moments of columns C and response y. n rows; G = A'A, the Gram matrix;
+/ c = A'y; s = y'y. All four add across batches, so a stream keeps a running sum of them.
 .reg.mom:{[C;y] `n`G`c`s!(count y;C mmu flip C;C mmu y;y mmu y)}   / G=A'A  c=A'y  s=y'y
+/ rss[m;b]: the squared error |Ab-y|^2 of weights b, expanded so it needs only the moments:
+/ y'y + b'A'Ab - 2b'A'y
 .reg.rss:{[m;b] m[`s]+(b mmu m[`G] mmu b)-2*b mmu m`c}
+/ ls m: ordinary least squares, G^-1 c. The one place G itself is inverted, so the one place
+/ that checks it: a singular or near-singular G gives an inverse that is null, infinite, or
+/ fails G*G^-1 = I, and is refused rather than returned as nonsense.
 .reg.ls:{[m] G:m`G; Gi:@[inv;G;{()}];                       / least squares, or 'singular:
   ok:$[count[Gi]&lt;&gt;count G;0b;any(null r)|0w=abs r:raze Gi;0b;    / an inverse that does not give
     1e-8&gt;max abs raze(G mmu Gi)-.reg.eye count G];              / back I to 1e-8 is refused
   if[not ok;'"singular"]; Gi mmu m`c}
 
 / ======================= Tikhonov: you set the price, lambda =======================
+/ tik[m;l]: the Tikhonov (ridge) weights at price l: (G + l I)^-1 c.
+/ Minimises |Ab-y|^2 + l|b|^2. G + l I is invertible for any l &gt; 0, however collinear the data.
 .reg.tik:{[m;l] $[l=0;.reg.ls m;inv[m[`G]+l*.reg.eye count m`c] mmu m`c]}   / lambda 0 goes through the singular check
 
 / ======================= Ivanov: you set the budget, rho =======================
-/ one Newton step on 1/|b(lambda)| = 1/rho; from 0 it climbs and never overshoots
+/ Ivanov fixes the size, |b| &lt;= rho, and finds the price lambda that makes it bind.
+/ |b(lambda)| falls as lambda rises, so each rho below the least-squares size has one lambda.
+/ step[m;r;l]: one Newton step on 1/|b(lambda)| = 1/rho. 1/|b| is nearly straight in lambda,
+/ increasing and concave, so from lambda = 0 Newton climbs to the root and never overshoots.
+/ P = (G + l I)^-1; b'Pb is minus half the derivative of |b|^2 with respect to lambda.
 .reg.step:{[m;r;l] P:inv m[`G]+l*.reg.eye count m`c; b:P mmu m`c;
   l+((b mmu b)%b mmu P mmu b)*(.reg.nrm[b]-r)%r}
+/ newton[m;r]: repeat step from lambda = 0 until it stops moving (relative 1e-14), at most
+/ 100 times. The state is (lambda; steps taken; still moving).
 .reg.newton:{[m;r] first{[m;r;s] l:.reg.step[m;r;s 0]; (l;1+s 1;abs[l-s 0]&gt;1e-14*1|l)}[m;r]/[{x[2]&amp;100&gt;x 1};(0f;0;1b)]}
+/ iv[m;r]: the Ivanov weights for budget r. Checks, in order: a negative budget is refused;
+/ least squares already within budget costs nothing (lambda 0); a zero budget forces b = 0.
 .reg.iv:{[m;r] if[r&lt;0;'"negative budget"];
   b:.reg.ls m;
   if[r&gt;=.reg.nrm b; :`b`lam!(b;0f)];                       / budget not spent: plain least squares
@@ -182,7 +248,14 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
   `b`lam!(.reg.tik[m;l];l)}
 
 / ======================= Morozov: you set the noise, delta^2 =======================
-/ the smallest b whose squared error is delta^2; a Tikhonov point, so bisect on log lambda
+/ mor[m;d2]: the smallest b whose squared error is d2, the noise you expect: (n-p) sigma^2
+/ or n sigma^2. The answer is a Tikhonov point, and its error rises with lambda, so bisect on
+/ log lambda. Cases, in order:
+/   d2 &lt; 0                   refused
+/   d2 below the floor       refused: no b fits better than least squares
+/   d2 at the floor          least squares, lambda 0 (both tests relative to the floor)
+/   d2 &gt;= y'y                b = 0 already fits within the noise, lambda 0w
+/   otherwise                bracket log lambda outward from the scale of G, then bisect 100 times
 .reg.mor:{[m;d2] if[d2&lt;0;'"negative noise"];
   b:.reg.ls m; f:.reg.rss[m;b];                                / f: the least-squares floor
   if[d2&lt;f*1-1e-12;'"infeasible: delta^2 below the least-squares floor"];
@@ -196,11 +269,41 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
   l:exp avg k; `b`lam!(.reg.tik[m;l];l)}
 
 / ======================= GCV: the data sets lambda =======================
+/ gcv[m;l]: generalised cross-validation, n * rss / (n - tr H)^2, where H = A(G + l I)^-1 A' is
+/ the hat matrix and tr H = tr(G (G + l I)^-1), its effective number of parameters. It needs no
+/ noise level: it estimates leave-one-out error. pick[m;L]: the l in the list L with least GCV.
 .reg.gcv:{[m;l] P:inv m[`G]+l*.reg.eye count m`c;
   m[`n]*.reg.rss[m;P mmu m`c]%{x*x}m[`n]-.reg.tr m[`G] mmu P}
 .reg.pick:{[m;L] L first iasc .reg.gcv[m]each L}
 
+/ ======================= beyond the disc: lasso and the elastic net =======================
+/ Ridge is Tikhonov with the plain size |b|^2. Lasso prices |b|_1, the sum of absolute weights,
+/ and the elastic net prices both:   |Ab-y|^2 + l1 |b|_1 + l2 |b|^2.
+/ l1 = 0 is ridge; l2 = 0 is the lasso. The L1 term has a corner at 0, so it can set a weight to
+/ exactly zero, and there is no closed form. Coordinate descent solves it one weight at a time.
+/ Each step needs only G and c, so it runs from the same moments, and streams per sym like the rest.
+
+/ soft[x;t]: shrink x towards 0 by t, and stop at 0: the L1 term's whole effect on one weight
+.reg.soft:{[x;t] signum[x]*0f|abs[x]-t}
+
+/ sweep: one pass over the weights. For weight j, r is c_j less the pull of the other weights;
+/ minimising G_jj b_j^2 - 2 r b_j + l1|b_j| + l2 b_j^2 gives b_j = soft[r; l1/2] / (G_jj + l2).
+.reg.sweep:{[G;c;l1;l2;b] {[G;c;l1;l2;b;j] r:c[j]-(G[j] mmu b)-G[j;j]*b j;
+  b[j]:.reg.soft[r;l1%2]%G[j;j]+l2; b}[G;c;l1;l2]/[b;til count c]}
+
+/ enet[m;l1;l2]: sweep from b = 0 until no weight moves (relative 1e-13), at most 10000 sweeps.
+/ The state is (b; sweeps taken; still moving). Above l1 = 2 max|c| every weight is 0.
+.reg.enet:{[m;l1;l2] if[(l1&lt;0)|l2&lt;0;'"negative penalty"];
+  G:m`G; c:m`c; if[any 0&gt;=l2+G@'til count c;'"zero column"];
+  f:.reg.sweep[G;c;l1;l2];
+  b:first{[f;s] n:f s 0; (n;1+s 1;(max abs n-s 0)&gt;1e-13*1|max abs n)}[f]/[{x[2]&amp;10000&gt;x 1};((count c)#0f;0;1b)];
+  `b`lam1`lam2!(b;l1;l2)}
+.reg.lasso:{[m;l1] .reg.enet[m;l1;0f]}
+
 / ======================= on the tickerplant: moments per sym =======================
+/ Subscribe with upd:{[t;x] if[t=`fill; .reg.upd x]}. Each batch is grouped by sym and its
+/ moments added to .reg.M. Fit at any time from .reg.M sym, with any of the solvers above.
+/ .reg.xs names the indicator columns and .reg.y the response; change them for other tables.
 .reg.xs:`imb`micro; .reg.y:`ret
 .reg.M:(enlist`)!enlist(::)                                / sym -&gt; moments, after a sentinel
 .reg.add:{[s;m] .reg.M[s]:$[s in key .reg.M;.reg.M[s]+m;m];}
@@ -208,11 +311,14 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
   {[x;s;i] r:x i; .reg.add[s;.reg.mom[r .reg.xs;r .reg.y]]}[x]'[key g;value g];}
 
 / ======================= lab data: a fixed generator, so every machine gets the same digits ===
+/ u[s;n]: n uniforms from the Park-Miller generator, seed s. z[s;n]: n standard normals by
+/ Box-Muller. sim n: n rows where micro is imb plus a little noise (correlation 0.98), and
+/ ret = imb + micro + 3 * noise: true weights 1 and 1, sigma 3. mirror.py draws the same numbers.
 .reg.u:{[s;n] (1_n{(16807*x)mod 2147483647}\s)%2147483647}
 .reg.z:{[s;n] u:.reg.u[s;2*n]; sqrt[-2*log n#u]*cos 2*acos[-1]*n _ u}
 .reg.sim:{[n] z:n cut .reg.z[42;3*n]; a:z 0; b:a+.2*z 1;   / true weights: 1 and 1
   ([] sym:n#`ABC; imb:a; micro:b; ret:a+b+3*z 2)}</pre></div></details>
-<details><summary>dump.q — twenty-six tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
+<details><summary>dump.q — thirty-three tests</summary><div class="code"><pre>/ dump.q - the tests. Run: q dump.q
 system"l reg.q";
 .t.F:0;
 .t.err:{[f;x;msg] r:@[f;x;{x}]; $[10h=type r;$[r like msg;0f;1f];1f]}   / 0 if f signals msg
@@ -251,6 +357,15 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["Morozov on tiny-scale data: floor is relative";{k:@[m;`G`c`s;*;1e-12]; r:.reg.mor[k;1e-12*1790f];
   $[r[`lam]&gt;0;abs -1+.reg.rss[k;r`b]%1e-12*1790;1f]};1e-9];
 .t.run["zero response gives b = 0";{k:.reg.mom[t`imb`micro;200#0f]; max abs .reg.iv[k;1f][`b],.reg.mor[k;0f]`b};0f];
+.t.run["push-through: (G+lI)^-1 A' = A'(AA'+lI)^-1";{M:(1 2 3 4 5f;2 1 0 1 3f); l:.7;
+  max abs raze(inv[(M mmu flip M)+l*.reg.eye 2] mmu M)-M mmu inv[(flip[M] mmu M)+l*.reg.eye 5]};1e-12];
+.t.run["elastic net with l1 = 0 is ridge";{max abs .reg.enet[m;0f;20f][`b]-.reg.tik[m;20f]};1e-9];
+.t.run["lasso drops imb: l1 10 gives (0, 1.647)";{max abs 0 1.647003291-.reg.lasso[m;10f]`b};1e-8];
+.t.run["elastic net keeps both: (0.581, 1.000)";{max abs 0.5811156658 1.000006685-.reg.enet[m;10f;20f]`b};1e-8];
+.t.run["lasso KKT: 2(c - Gb) = l1 sign b, or |.| &lt;= l1";{b:.reg.lasso[m;400f]`b; g:2*m[`c]-m[`G]mmu b;
+  max $[0=b 0;0f|abs[g 0]-400;abs g[0]-400*signum b 0],$[0=b 1;0f|abs[g 1]-400;abs g[1]-400*signum b 1]};1e-8];
+.t.run["above l1 = 2 max|c| every weight is 0";{max abs .reg.lasso[m;1.0001*2*max abs m`c]`b};0f];
+.t.run["negative penalty is refused";{.t.err[.reg.enet[m;-1f];0f;"negative*"]};0f];
 .t.run["GCV picks 8 on powers of two";{abs 8-.reg.pick[m;2 xexp -4+til 15]};0f];
 -1 $[.t.F;string[.t.F]," FAILED";"all passed"];
 exit .t.F</pre></div></details>
@@ -305,6 +420,16 @@ def gcv(m,l):
     P=np.linalg.inv(m[1]+l*np.eye(len(m[2])))
     return m[0]*rss(m,P@m[2])/(m[0]-np.trace(m[1]@P))**2
 def pick(m,L): return L[int(np.argmin([gcv(m,l) for l in L]))]
+def soft(x,t): return np.sign(x)*max(abs(x)-t,0.)
+def enet(m,l1,l2):
+    """|Ab-y|^2 + l1|b|_1 + l2|b|^2 by coordinate descent on the moments, as .reg.enet"""
+    if l1&lt;0 or l2&lt;0: raise ValueError('negative penalty')
+    G,c=m[1],m[2]; p=len(c); b=np.zeros(p)
+    for _ in range(10000):
+        o=b.copy()
+        for j in range(p): r=c[j]-(G[j]@b-G[j,j]*b[j]); b[j]=soft(r,l1/2)/(G[j,j]+l2)
+        if abs(b-o).max()&lt;=1e-13*max(1,abs(b).max()): break
+    return b
 if __name__=="__main__":
     nm=np.linalg.norm
     C,y=sim(200); m=mom(C,y)
@@ -318,6 +443,7 @@ if __name__=="__main__":
     for d2 in (1800.,1782.): b,l=mor(m,d2); print('mor',d2,b,l,rss(m,b))
     try: mor(m,1700.)
     except ValueError as e: print('mor 1700:',e)
+    for l1,l2 in ((10.,0.),(10.,20.),(0.,20.),(400.,0.),(400.,20.)): print('enet',l1,l2,enet(m,l1,l2))
     L=2.0**np.arange(-4,11); print('gcv',[f'{l:g}:{gcv(m,l):.4f}' for l in L],'pick',pick(m,L),tik(m,pick(m,L)))
     y2=y.copy(); y2[np.arange(200)%10==0]+=2     # nudged data
     m2=mom(C,y2); print('nudge ols',tik(m,0),tik(m2,0),'iv',iv(m,1.4)[0],iv(m2,1.4)[0],'tik',tik(m,tr[-1]),tik(m2,tr[-1]))
@@ -328,12 +454,12 @@ if __name__=="__main__":
     M=[sum(p[j] for p in P) for j in range(4)]; print('merge',abs(iv(M,1.2)[0]-iv(mom(C,y),1.2)[0]).max())
     json.dump(dict(G=m[1].tolist(),c=m[2].tolist(),s=m[3],R=[list(map(float,r)) for r in R]),open('res.json','w'))</pre></div></details>
 <details><summary>libcheck.py — against scikit-learn and cvxpy</summary><div class="code"><pre data-py>"""reg.q's answers against the standard Python libraries.
-Tikhonov against scikit-learn's Ridge, Ivanov against cvxpy with the budget as a constraint,
+Tikhonov against scikit-learn's Ridge, lasso and elastic net against its Lasso and ElasticNet, Ivanov against cvxpy with the budget as a constraint,
 GCV against RidgeCV's own choice. Needs: pip install scikit-learn cvxpy"""
 import numpy as np, cvxpy as cp, warnings
 warnings.filterwarnings("ignore",message="Solution may be inaccurate")   # we check its answer ourselves
-from sklearn.linear_model import Ridge, RidgeCV
-from mirror import sim, mom, tik, iv, mor, pick, rss
+from sklearn.linear_model import Ridge, RidgeCV, Lasso, ElasticNet
+from mirror import sim, mom, tik, iv, mor, pick, rss, enet
 C,y=sim(200); m=mom(C,y); X=C.T; ok=True
 T=dict(solver=cp.CLARABEL,tol_gap_abs=1e-12,tol_gap_rel=1e-12,tol_feas=1e-12)   # tight: an interior-point solver, so ~1e-7 is its floor
 def row(name,err,tol):
@@ -349,13 +475,20 @@ b=cp.Variable(2); c=[cp.norm(b,2)&lt;=1.4]; cp.Problem(cp.Minimize(cp.sum_square
 row('cvxpy dual / 2rho = our lambda (rho 1.4)',abs(c[0].dual_value/(2*1.4)-iv(m,1.4)[1])/iv(m,1.4)[1],1e-5)
 b=cp.Variable(2); cp.Problem(cp.Minimize(cp.norm(b,2)),[cp.norm(X@b-y,2)&lt;=1800**.5]).solve(**T)
 row('Morozov delta^2 1800 vs cvxpy',abs(b.value-mor(m,1800.)[0]).max(),1e-6)
+n=len(y)                                                     # sklearn divides the misfit by 2n
+for l1 in (10.,400.):                                        # lasso: alpha = l1 / 2n
+    r=Lasso(alpha=l1/(2*n),fit_intercept=False,tol=1e-14,max_iter=10**6).fit(X,y)
+    row(f'lasso l1 {l1:g} vs sklearn Lasso',abs(r.coef_-enet(m,l1,0.)).max(),1e-8)
+for l1,l2 in ((10.,20.),(400.,20.)):                         # alpha*ratio = l1/2n, alpha*(1-ratio) = l2/n
+    a=l1/(2*n)+l2/n; r=ElasticNet(alpha=a,l1_ratio=l1/(2*n)/a,fit_intercept=False,tol=1e-14,max_iter=10**6).fit(X,y)
+    row(f'elastic net {l1:g}, {l2:g} vs sklearn ElasticNet',abs(r.coef_-enet(m,l1,l2)).max(),1e-8)
 L=2.0**np.arange(-4,11); rc=RidgeCV(alphas=L,fit_intercept=False).fit(X,y)
 print(f'{"GCV pick vs RidgeCV (leave-one-out)":&lt;44}ours {pick(m,L):g}, sklearn {rc.alpha_:g}  (different criteria; may differ)')
 print('all passed' if ok else 'FAILED'); raise SystemExit(0 if ok else 1)</pre></div></details>
 </section>
 
 <section id="labs"><h2>Labs</h2>
-<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 26 tests of <code>q dump.q</code> pass on KDB-X 5.0, including the edge cases (infeasible and zero budgets, scaling, singular designs), and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
+<p class="notice"><b>Where these numbers come from.</b> Checked in q: the first 26 tests of <code>q dump.q</code> pass on KDB-X 5.0, including the edge cases (infeasible and zero budgets, scaling, singular designs), and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn and cvxpy. The seven tests added with the lasso, the elastic net and the ridge identity are checked in <code>mirror.py</code> and against scikit-learn's <code>Lasso</code> and <code>ElasticNet</code>, and await a q run. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
 <div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
 <div class="code"><pre>q)t:.reg.sim 200
 q)m:.reg.mom[t`imb`micro;t`ret]
@@ -376,6 +509,10 @@ q).reg.rss[m;r`b]
 q).reg.mor[m;1782f]`lam
 q).reg.mor[m;1700f]              / below the floor: 'infeasible
 q).reg.pick[m;2 xexp -4+til 15]</pre></div></div>
+<div class="lab"><div><h3><span class="n">E</span>Lasso and Elastic Net</h3><p>Ridge by coordinate descent, then the lasso dropping <code>imb</code>, then the elastic net keeping it.</p><p class="notice">Expect 0.5938 1.0087; then 0 1.6470; then 0.5811 1.0000.</p></div>
+<div class="code"><pre>q).reg.enet[m;0f;20f]`b          / = .reg.tik[m;20f]
+q).reg.lasso[m;10f]`b
+q).reg.enet[m;10f;20f]`b</pre></div></div>
 </section>
 
 <section id="references"><h2>References</h2><ul class="refs">
@@ -387,12 +524,16 @@ q).reg.pick[m;2 xexp -4+til 15]</pre></div></div>
 <li><b>Morozov, V. A. (1966).</b> On the solution of functional equations by the method of regularization. <i>Soviet Math. Dokl.</i>, 7, 414–417.</li>
 <li><b>Golub, G. H., Heath, M., &amp; Wahba, G. (1979).</b> Generalized cross-validation as a method for choosing a good ridge parameter. <i>Technometrics</i>, 21, 215–223.</li>
 <li><b>Morozov, V. A. (1971).</b> The optimality of the discrepancy criterion in the problem of computing the values of unbounded operators. <i>Zh. Vychisl. Mat. Mat. Fiz.</i>, 11(4), 1019–1024; <i>USSR Comput. Math. Math. Phys.</i>, 11(4), 250–257.</li>
+<li><b>Tibshirani, R. (1996).</b> Regression shrinkage and selection via the lasso. <i>J. R. Statist. Soc. B</i>, 58, 267–288. The lasso, stated as an L1 budget.</li>
+<li><b>Zou, H., &amp; Hastie, T. (2005).</b> Regularization and variable selection via the elastic net. <i>J. R. Statist. Soc. B</i>, 67, 301–320. The grouping effect.</li>
+<li><b>Friedman, J., Hastie, T., &amp; Tibshirani, R. (2010).</b> Regularization paths for generalized linear models via coordinate descent. <i>J. Stat. Software</i>, 33(1). The coordinate descent used here.</li>
 <li><b>Hoerl, A. E., &amp; Kennard, R. W. (1970).</b> Ridge regression: biased estimation for nonorthogonal problems. <i>Technometrics</i>, 12, 55–67.</li>
 <li><b>Moré, J. J., &amp; Sorensen, D. C. (1983).</b> Computing a trust region step. <i>SIAM J. Sci. Stat. Comput.</i>, 4, 553–572. The Newton iteration.</li>
 <li><b>Shah, R. S.</b> <a href="https://www.cs.mcgill.ca/~rshah3/quadratic_programming.pdf">Support Vector Machines for Regression</a>. COMP-566 lecture, McGill University. The Lagrangian dual, weak and strong duality, the KKT conditions, support vectors and kernels.</li>
 <li><b>Lorenz, D., &amp; Worliczek, N.</b> <a href="https://arxiv.org/pdf/1204.0649">Necessary conditions for variational regularization schemes</a>. When the three methods agree, and when not.</li>
 <li><b><a href="https://arxiv.org/pdf/1803.10168">Quasi-solution of linear inverse problems in non-reflexive Banach spaces</a>.</b> The three problems side by side, and Ivanov's debt to Tikhonov's theorem.</li>
-<li><b><a href="https://www.thermopedia.com/content/238/">Thermopedia: regularization of ill-posed problems</a>.</b> A short history.</li>
+<li><b>Rukolaine, S. (2010).</b> <a href="https://www.thermopedia.com/content/238/">Concept of regularization</a>. <i>Thermopedia</i>, DOI 10.1615/thermopedia.000238. A short history: Tikhonov's theorem, Ivanov's quasi-solutions, and Phillips' and Tikhonov's route by Lagrange multipliers to Morozov's principle.</li>
+<li><b>Phillips, D. L. (1962).</b> A technique for the numerical solution of certain integral equations of the first kind. <i>J. ACM</i>, 9, 84–97.</li>
 <li><b>Shah, R. S. (ed.).</b> <a href="https://rohanshiloh.github.io/port-opt-stack/">Weights in Motion</a>. Companion: risk aversion and risk limits.</li></ul></section>
 </div>
 <script>
@@ -447,6 +588,21 @@ const Y=v=>290-(v-9.0)/.6*250;s+=T(560,18,'GCV(λ)','fg');for(const v of[9,9.2,9
 for(const k of[-4,0,4,8])s+=T(X(k),312,2**k>=1?2**k:'1/'+2**-k,'muted','middle');s+=T(735,334,'λ, on a log₂ scale','muted','middle');
 s+=P(g.filter(q=>q[1]<9.6).map(q=>[X(q[0]),Y(q[1])]),'s1',2.5);for(let k=-4;k<=10;k++){const v=gcv(2**k);if(v<9.6)s+=dot(X(k),Y(v),k==3?'sig':'s1',k==3?6:3.5)}
 s+=T(X(3),Y(gcv(8))+22,'picks 8','sig','middle')+L(X(Math.log2(9.86)),Y(gcv(9.86))-6,X(Math.log2(9.86)),Y(gcv(9.86))-40,'muted',1)+T(X(Math.log2(9.86)),Y(gcv(9.86))-46,'smooth minimum 9.86','muted','middle');$('f5').innerHTML=s}
+
+{const cd=(l1,l2)=>{let b=[0,0];const M=[[a,h],[h,d]],cc=[c1,c2];for(let it=0;it<10000;it++){const q=b.slice();for(let j=0;j<2;j++){const r=cc[j]-(M[j][0]*b[0]+M[j][1]*b[1]-M[j][j]*b[j]),t=Math.abs(r)-l1/2;b[j]=t>0?Math.sign(r)*t/(M[j][j]+l2):0}if(Math.abs(b[0]-q[0])+Math.abs(b[1]-q[1])<1e-13)break}return b};
+const x=v=>150+v*75,y=v=>200-v*75,R0=rss(o),lb=cd(10,0),t=Math.abs(lb[0])+Math.abs(lb[1]);
+const el=E=>{const p=[];for(let i=0;i<=160;i++){const w=i*Math.PI/80,u=Math.sqrt(E/e1)*Math.cos(w),v=Math.sqrt(E/e2)*Math.sin(w);p.push([x(o[0]+C*u-S*v),y(o[1]+S*u+C*v)])}return p};
+let s=L(10,y(0),440,y(0),'line')+L(x(0),14,x(0),350,'line')+T(436,y(0)-8,'imb','muted','end')+T(x(0)+8,346,'micro','muted');
+s+=`<polygon points="${x(t)},${y(0)} ${x(0)},${y(t)} ${x(-t)},${y(0)} ${x(0)},${y(-t)}" fill="var(--sig)" fill-opacity=".1" stroke="var(--sig)" stroke-width="2"/>`;
+s+=[15,40].map(k=>P(el(k),'s0',1,'stroke-opacity=".35"')).join('')+P(el(rss(lb)-R0),'s0',2);
+s+=dot(x(o[0]),y(o[1]),'s0')+T(x(o[0])+12,y(o[1])+4,'least squares','s0')+dot(x(1),y(1),'ok')+T(x(1)+10,y(1)+16,'truth','ok')+dot(x(lb[0]),y(lb[1]),'sig',7)+T(x(lb[0])-10,y(lb[1])+4,'lasso: imb = 0','sig','end')+T(x(t)+4,y(0)+18,'|b|₁ ≤ 1.647','sig');
+const X=v=>520+(v+1)/4*400,Y=v=>320-(v+.6)/2.8*290;s+=T(520,18,'weights as λ₁ rises','fg');
+for(const v of[-.5,0,.5,1,1.5,2])s+=L(520,Y(v),920,Y(v),'line',1,v?'stroke-opacity=".5"':'')+T(512,Y(v)+4,v,'muted','end');
+for(const[v,lab]of[[-1,'0.1'],[0,'1'],[1,'10'],[2,'100'],[3,'1,000']])s+=T(X(v),340,lab,'muted','middle');s+=T(720,358,'λ₁','muted','middle');
+const ks=[];for(let i=0;i<=200;i++)ks.push(-1+i*.02);
+for(const[l2,dash]of[[0,''],[20,'stroke-dasharray="6 4"']]){const B=ks.map(k=>cd(10**k,l2));s+=P(B.map((b,i)=>[X(ks[i]),Y(b[0])]),'s0',2.2,dash)+P(B.map((b,i)=>[X(ks[i]),Y(b[1])]),'s1',2.2,dash)}
+s+=T(X(-.95),Y(1.66)-8,'micro, lasso','s1')+T(X(-.95),Y(1.0)-8,'micro, elastic net','s1')+T(X(-.95),Y(.6)-8,'imb, elastic net','s0')+T(X(-.95),Y(0)+16,'imb, lasso: 0 from 3.21','s0');
+$('f6').innerHTML=s}
 const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const QK='abs|acos|all|and|any|asc|asin|atan|avg|ceiling|cols|cos|count|cut|deltas|desc|distinct|each|enlist|exec|exit|exp|first|flip|floor|from|group|if|in|inv|key|last|like|log|lsq|max|min|mmu|mod|neg|not|null|or|over|peach|prd|raze|reverse|scan|select|show|sqrt|string|sum|sums|system|til|type|update|value|where|while|within|xexp';
 const QR=new RegExp('((?:^|(?<=\\s))\\/(?: .*)?$)|("(?:[^"\\\\]|\\\\.)*")|(^q\\))|(`[\\w.:]*)|((?<![\\w.])\\.[a-zA-Z][\\w.]*)|((?<![\\w.])-?\\d+(?:\\.\\d*)?(?:e-?\\d+)?[bhijefnptdzuvs]?(?![\\w]))|(\\b(?:'+QK+')\\b)','gm');
