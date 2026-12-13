@@ -49,7 +49,7 @@ summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:8px
 </style></head><body><div class="sheet">
 <div class="aibox" role="note">This Article is AI Generated</div>
 <header><div><div class="kicker">Ill-conditioned regressions: the price and the budget</div><h1>Function Regularization</h1><span class="subbox">Tikhonov and Ivanov in <span style="white-space:nowrap">q/KDB+</span></span><div class="byline"><a href="mailto:rohanshiloh@outlook.com" style="color:inherit;text-decoration:none">rohanshiloh@outlook.com</a></div></div>
-<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>tested on KDB-X 5.0</div></header>
+<div class="meta">kdb+ 4.0 or later · KDB-X<br>pure q · no libraries<br>33 tests pass · KDB-X 5.0</div></header>
 <p class="abstract">Two indicators that nearly agree can give a regression with the wrong sign. The Soviet school of ill-posed problems offered two cures. Ivanov (1962) put a budget on the size of the answer. Tikhonov (1963) put a price on it. For least squares they trace out exactly the same answers, and the Lagrange multiplier is the exchange rate. But the dials are different, and on a stream that difference matters: a fixed price fades as fills arrive, and a fixed budget does not.</p>
 <nav class="toc" aria-label="Contents"><a href="#optimization">The Optimization</a><a href="#illposed">Ill-Posed</a><a href="#bridge">The Bridge</a><a href="#solve">Solving for <span class="g">λ</span></a><a href="#stream">On a Stream</a><a href="#choose">Choosing</a><a href="#beyond">Lasso &amp; Elastic Net</a><a href="#source">Source</a><a href="#labs">Labs</a><a href="#references">References</a></nav>
 
@@ -362,7 +362,7 @@ t:.reg.sim 200; m:.reg.mom[t`imb`micro;t`ret]; r:.reg.iv[m;1.4]; b:r`b;
 .t.run["elastic net with l1 = 0 is ridge";{max abs .reg.enet[m;0f;20f][`b]-.reg.tik[m;20f]};1e-9];
 .t.run["lasso drops imb: l1 10 gives (0, 1.647)";{max abs 0 1.647003291-.reg.lasso[m;10f]`b};1e-8];
 .t.run["elastic net keeps both: (0.581, 1.000)";{max abs 0.5811156658 1.000006685-.reg.enet[m;10f;20f]`b};1e-8];
-.t.run["lasso KKT: 2(c - Gb) = l1 sign b, or |.| &lt;= l1";{b:.reg.lasso[m;400f]`b; g:2*m[`c]-m[`G]mmu b;
+.t.run["lasso KKT conditions hold at l1 400";{b:.reg.lasso[m;400f]`b; g:2*m[`c]-m[`G]mmu b;
   max $[0=b 0;0f|abs[g 0]-400;abs g[0]-400*signum b 0],$[0=b 1;0f|abs[g 1]-400;abs g[1]-400*signum b 1]};1e-8];
 .t.run["above l1 = 2 max|c| every weight is 0";{max abs .reg.lasso[m;1.0001*2*max abs m`c]`b};0f];
 .t.run["negative penalty is refused";{.t.err[.reg.enet[m;-1f];0f;"negative*"]};0f];
@@ -488,7 +488,7 @@ print('all passed' if ok else 'FAILED'); raise SystemExit(0 if ok else 1)</pre><
 </section>
 
 <section id="labs"><h2>Labs</h2>
-<p class="notice"><b>Where these numbers come from.</b> Checked in q: the first 26 tests of <code>q dump.q</code> pass on KDB-X 5.0, including the edge cases (infeasible and zero budgets, scaling, singular designs), and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn and cvxpy. The seven tests added with the lasso, the elastic net and the ridge identity are checked in <code>mirror.py</code> and against scikit-learn's <code>Lasso</code> and <code>ElasticNet</code>, and await a q run. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
+<p class="notice"><b>Where these numbers come from.</b> Checked in q: all 33 tests of <code>q dump.q</code> pass on KDB-X 5.0, the lasso and elastic net included, and q prints the same digits as <code>mirror.py</code>, its NumPy transcription. <code>libcheck.py</code> checks the answers against scikit-learn (<code>Ridge</code>, <code>Lasso</code>, <code>ElasticNet</code>) and cvxpy. The generator is fixed, so your machine should print the same digits. Start with <code>q reg.q</code>.</p>
 <div class="lab"><div><h3><span class="n">A</span>The Price</h3><p>Two hundred rows, true weights 1 and 1. Watch least squares get a sign wrong, then pay to fix it.</p><p class="notice">Expect −0.4235 2.0770 at λ = 0; 0.2777 1.3712 at 5; 0.5938 1.0087 at 20.</p></div>
 <div class="code"><pre>q)t:.reg.sim 200
 q)m:.reg.mom[t`imb`micro;t`ret]
