@@ -110,7 +110,7 @@
 
 / ======================= generalised Tikhonov: a penalty matrix =======================
 / gtik[m;l;P]: minimise |Ab-y|^2 + l b'Pb, with P = G'G for a penalty operator G (Gamma).
-/ P = I is ridge. P built from second differences (d2) penalises curvature, not size.
+/ P = I is ridge. P built from second differences (d2) penalises roughness (second differences across knots), not size.
 .reg.gtik:{[m;l;P] inv[m[`G]+l*P] mmu m`c}
 / d2 k: the (k-2) x k second-difference matrix, rows of 1 -2 1. Its P is flip[D] mmu D.
 .reg.d2:{[k] {[k;i] @[k#0f;i+0 1 2;:;1 -2 1f]}[k]each til k-2}
@@ -121,7 +121,7 @@
 
 / ======================= forgetting: moments that fade =======================
 / decay[m;w]: scale all four moments by w. Folding a batch in as decay[M;w]+mom[batch] weights
-/ a batch k batches old by w^k: an exponentially weighted regression, still one 2x2 per sym.
+/ a batch k batches old by w^k: an exponentially weighted regression, still a fixed set of moments per sym.
 .reg.decay:{[m;w] @[m;`n`G`c`s;*;w]}
 
 / ======================= on the tickerplant: moments per sym =======================
